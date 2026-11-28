@@ -5,3 +5,5 @@ sqlparse==0.6.0
 tzdata==2026.6
 pillow==13.0.0
 python-dotenv == 1.2.4
+django-storages==1.14.6
+boto3==1.44.13

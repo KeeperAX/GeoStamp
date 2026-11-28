@@ -25,6 +25,19 @@ class Place(models.Model):
     def __str__(self):
         return self.name
 
+class PlacePhoto(models.Model):
+    place = models.ForeignKey(Place, on_delete=models.CASCADE, related_name='photos')
+    image = models.ImageField(upload_to='places/')
+
+    description = models.CharField(max_length=150,blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return f'Фото заведения: {self.place.name}'
+
 class Visit(models.Model):
     user = models.ForeignKey('users.User', on_delete=models.CASCADE)
     place = models.ForeignKey(Place, on_delete=models.CASCADE)

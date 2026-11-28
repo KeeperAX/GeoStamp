@@ -19,17 +19,27 @@ def serialize_place(place):
         "lat": place.latitude,
         "lon": place.longitude,
         "stamp_image": (place.stamp_image.url if place.stamp_image else None),
+        "photos": [
+            {
+                "id": photo.id,
+                "url": photo.image.url,
+                "description": photo.description,
+                "order": photo.order
+            }
+            for photo in place.photos.all()
+            if photo.image
+        ]
     }
 
 #API-представление для выдачи списка всех заведений (используется скриптом карты)
 def places_api(request):
-    places = Place.objects.all() #все заведения из базы
+    places = Place.objects.prefetch_related('photos') #все заведения из базы
     data = [serialize_place(p) for p in places] #берем заведения из базы
     return JsonResponse(data, safe=False)
 
 # API-представление для получения детальной информации об одном заведении и его отзывах
 def place_detail_api(request, pk):
-    place = get_object_or_404(Place, pk=pk) #заведение по пк
+    place = get_object_or_404(Place.objects.prefetch_related('photos'), pk=pk) #заведение по пк
     data = serialize_place(place)
 
     reviews = Review.objects.filter(place=place).select_related()  #поиск всех отзывово к заведению и пользователей к ним

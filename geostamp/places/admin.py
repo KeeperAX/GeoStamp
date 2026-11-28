@@ -1,12 +1,16 @@
 from django.contrib import admin
-from .models import Place, Visit, Review
+from .models import Place, Visit, Review, PlacePhoto
 
+class PlacePhotoInline(admin.TabularInline): # табличное представление
+    model = PlacePhoto
+    extra = 1 # доп. пустые строки
+    fields = ('image', 'description', 'order')
 
 @admin.register(Place)
 class PlacesAdmin(admin.ModelAdmin):
     list_display = ("name", "address", "latitude", "longitude")
     search_fields = ("name", "address")
-
+    inlines = [PlacePhotoInline]
 
 @admin.register(Visit)
 class VisitAdmin(admin.ModelAdmin):
