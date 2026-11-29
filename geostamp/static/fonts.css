@@ -1,0 +1,15 @@
+@font-face {
+    font-family: "Podkova";
+    src: url("fonts/Podkova-VariableFont_wght.ttf") format("truetype");
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+    font-family: "Podkova", Georgia, serif;
+}
