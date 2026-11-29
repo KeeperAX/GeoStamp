@@ -5,73 +5,94 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Главная GeoStamp</title>
     {% load static %}
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="{% static 'home.css' %}">
+    <link rel="stylesheet" href="{% static 'home.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'fonts.css' %}">
     <link rel="icon" href="{% static 'images/logo.png' %}">
 </head>
 
-<body>
-    <header class="top-bar">
-        <div class="logo">
+<body class="page">
+    <header class="header">
+        <div class="header_logo">
             <img src="{% static 'images/logo.png' %}" alt="Логотип GeoStamp">
-            <h1>GeoStamp</h1>
+            <h1 class="header_title">GeoStamp</h1>
         </div>
-        {% if request.session.user_id %}
+        <div class="header_buttons">
+            <button class="top-bar-button">Мой блокнот</button>
+            
+            {% if request.session.user_id %}
             <a class="top-bar-button" href="{% url 'logout_view' %}">Выйти</a>
         {% else %}
-            <button class="top-bar-button" id="open-login" type="button" aria-haspopup="dialog" aria-controls="login-modal">Войти</button>
+            <button class="top-bar-button open-login" type="button">Войти</button>
         {% endif %}
+        </div>
     </header>
 
-    <main class="service-data">
-        <h2>Добро пожаловать в GeoStamp!</h2>
-        {% if request.session.user_id %}
-            <p>Привет, {{ request.session.user_name }}!</p>
-        {% else %}
-            <p>Вы вошли как гость.</p>
-        {% endif %}
-    </main>
+    <section class="map"></section>
 
-    <section class="map" aria-label="Карта GeoStamp">
-        <div id="map"></div>
-    </section>
+    <aside class="place-panel">
+        <button class="place-panel-close" type="button">×</button>
+        
+        <div class="place-panel-content">
+            <h2 class="place-title"></h2>
+        
+            <div class="place-photos"></div>
+        
+            <p class="place-address"></p>
+            <p class="place-rating"></p>
+        
+            <h3>Описание</h3>
+            <p class="place-description"></p>
+        
+            <h3>Штамп заведения</h3>
+            <img class="place-stamp" alt="Штамп заведения" hidden>
+        
+            <h3>Отзывы</h3>
+            <div class="place-reviews"></div>
+        </div>
+    </aside>
 
     {% if not request.session.user_id %}
-        <div class="modal-backdrop" id="login-modal" hidden>
-            <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" tabindex="-1">
-                <button type="button" class="modal-close" data-close-modal aria-label="Закрыть окно">&times;</button>
-                <h2 id="login-title">Авторизация</h2>
-                <form method="POST" action="{% url 'login_view' %}" class="login-form">
+        <div class="modal-backdrop login-backdrop {% if login_modal_open or login_error or avt.errors %}open-on-load{% endif %}">
+            <section class="login-modal">
+                <button class="modal-close" type="button" title="Закрыть">&times;</button>
+                <h2 class="modal-title">Авторизация</h2>
+
+                <form class="login-form" method="POST" action="{% url 'login_view' %}">
                     {% csrf_token %}
                     {{ avt.as_p }}
-                    {% if login_error %}<p class="form-error" role="alert">{{ login_error }}</p>{% endif %}
+                    {% if login_error %}
+                        <p class="form-error">{{ login_error }}</p>
+                    {% endif %}
                     <button class="submit-button" type="submit">Войти</button>
                 </form>
-                <p class="register-hint">Нет аккаунта? <button type="button" class="text-link" data-switch-modal="register-modal">Зарегистрироваться</button></p>
+
+                <p class="register-hint">
+                    Нет аккаунта?
+                    <button class="text-link switch-register" type="button">Зарегистрироваться</button>
+                </p>
             </section>
         </div>
 
-        <div class="modal-backdrop" id="register-modal" hidden>
-            <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="register-title" tabindex="-1">
-                <button type="button" class="modal-close" data-close-modal aria-label="Закрыть окно">&times;</button>
-                <h2 id="register-title">Регистрация</h2>
-                <form method="POST" action="{% url 'register_view' %}" class="login-form">
+        <div class="modal-backdrop register-backdrop {% if register_modal_open or reg.errors %}open-on-load{% endif %}">
+            <section class="login-modal">
+                <button class="modal-close" type="button" title="Закрыть">&times;</button>
+                <h2 class="modal-title">Регистрация</h2>
+
+                <form class="login-form" method="POST" action="{% url 'register_view' %}">
                     {% csrf_token %}
                     {{ reg.as_p }}
                     <button class="submit-button" type="submit">Зарегистрироваться</button>
                 </form>
-                <p class="register-hint">Уже есть аккаунт? <button type="button" class="text-link" data-switch-modal="login-modal">Войти</button></p>
-            </section>
-        </div>
 
-        <div id="modal-settings"
-            data-register-open="{{ register_modal_open|yesno:'true,false' }}"
-            data-login-open="{% if login_modal_open or login_error or avt.errors %}true{% else %}false{% endif %}"
-            hidden>
+                <p class="register-hint">
+                    Уже есть аккаунт?
+                    <button class="text-link switch-login" type="button">Войти</button>
+                </p>
+            </section>
         </div>
     {% endif %}
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="{% static 'js/home.js' %}"></script>
+    <script src="https://api-maps.yandex.ru/v3/?apikey=47021f60-16bd-4dc0-8b33-7d3216027fb2&amp;lang=ru_RU"></script>
+    <script src="{% static 'js/home.js' %}?v=4"></script>
 </body>
 </html>
