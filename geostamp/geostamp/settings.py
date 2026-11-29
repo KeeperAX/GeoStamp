@@ -168,3 +168,5 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
