@@ -1,0 +1,44 @@
+from django import forms
+from django.contrib.auth.hashers import check_password, make_password
+
+
+class ProfileForm(forms.Form):
+    old_password = forms.CharField(
+        label="Старый пароль", strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+    new_password = forms.CharField(
+        label="Новый пароль", min_length=8, max_length=30, strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+    confirm_password = forms.CharField(
+        label="Повторите новый пароль", strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_old_password(self):
+        old_password = self.cleaned_data["old_password"]
+        if not check_password(old_password, self.user.password):
+            raise forms.ValidationError("Старый пароль введён неверно.")
+        return old_password
+
+    def clean(self):
+        data = super().clean()
+        new = data.get("new_password")
+        confirmation = data.get("confirm_password")
+        if new and confirmation and new != confirmation:
+            self.add_error("confirm_password", "Новые пароли не совпадают.")
+        return data
+
+    def save(self):
+        # If another request changed the password first, the old check is stale.
+        updated = type(self.user).objects.filter(
+            pk=self.user.pk, password=self.user.password,
+        ).update(password=make_password(self.cleaned_data["new_password"]))
+        if not updated:
+            self.add_error(None, "Пароль уже изменился. Введите текущий пароль ещё раз.")
+        return bool(updated)

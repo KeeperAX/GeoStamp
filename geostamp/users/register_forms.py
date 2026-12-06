@@ -2,8 +2,8 @@ from django import forms
 from .models import User
 
 class LoginForm(forms.Form):                                                #Форма входа (Не привязана к сохранению в БД из-за Form)
-    email = forms.EmailField()                                              #Поле ввода почты (автоматическая форма)
-    password = forms.CharField(widget=forms.PasswordInput)                  #Поле ввода пароля (автоматическая форма)
+    email = forms.EmailField(label="Почта")                                              #Поле ввода почты (автоматическая форма)
+    password = forms.CharField(widget=forms.PasswordInput, label = "Пароль")                  #Поле ввода пароля (автоматическая форма)
     class Meta:                                                             #Вложенный класс метаданных (для обычной forms.Form он не работает Meta используется только в ModelForm)
         model = User                                                        #Указатель модели (игнорируют Forms.Form)
         fields = ('email', 'password')                                      #Список полей модели (также игнорируется в forms.Form)
@@ -28,10 +28,3 @@ class UserRegisterForm(forms.ModelForm):                                    #С�
             'password': 'Пароль',
         }
 
-class ProfileForm(forms.ModelForm):
-    class Meta:
-        model = User
-        fields = ('password',)
-        labels = {
-            'password': 'Новый пароль',
-        }

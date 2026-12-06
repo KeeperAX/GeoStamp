@@ -1,8 +1,8 @@
-// Яндекс Карты
+// Карта и боковая карточка заведения
 const mapElement = document.querySelector('.map');
-
-// Боковая карточка заведения
 const placePanel = document.querySelector('.place-panel');
+const placePanelClose = document.querySelector('.place-panel-close');
+
 const placeTitle = document.querySelector('.place-title');
 const placePhotos = document.querySelector('.place-photos');
 const placeAddress = document.querySelector('.place-address');
@@ -10,85 +10,64 @@ const placeRating = document.querySelector('.place-rating');
 const placeDescription = document.querySelector('.place-description');
 const placeStamp = document.querySelector('.place-stamp');
 const placeReviews = document.querySelector('.place-reviews');
-const placePanelClose = document.querySelector('.place-panel-close');
+
+const checkinForm = document.querySelector('.checkin-form');
 
 let placeRequest = null;
 
 
-// Заполнение карточки информацией о заведении
+// Заполнение карточки после получения данных от Django
 function fillPlaceCard(place) {
-    // Основная информация
     placeTitle.textContent = place.name || 'Без названия';
     placeAddress.textContent = place.address || 'Адрес не указан';
+    placeDescription.textContent = place.description || 'Описание отсутствует';
+
     placeRating.textContent = Number(place.rating) > 0
         ? `Рейтинг: ${place.rating}`
         : 'Рейтинг: пока нет оценок';
 
-    placeDescription.textContent = place.description || 'Описание отсутствует';
-
     // Фотографии заведения
     placePhotos.replaceChildren();
 
-    if (Array.isArray(place.photos)) {
-        place.photos.forEach(photo => {
-            if (!photo.url) return;
+    for (const photo of place.photos || []) {
+        if (!photo.url) continue;
 
-            const image = document.createElement('img');
-            image.className = 'place-panel-photo';
-            image.src = photo.url;
-            image.alt = photo.description || place.name;
-            image.loading = 'lazy';
+        const image = document.createElement('img');
+        image.className = 'place-panel-photo';
+        image.src = photo.url;
+        image.alt = photo.description || place.name;
+        image.loading = 'lazy';
 
-            placePhotos.append(image);
-        });
+        placePhotos.append(image);
     }
 
-    // Штамп заведения
+    // Изображение штампа видно и гостю, и вошедшему пользователю
     if (place.stamp_image) {
         placeStamp.src = place.stamp_image;
         placeStamp.alt = `Штамп заведения ${place.name}`;
         placeStamp.hidden = false;
     } else {
-        placeStamp.removeAttribute('src');
         placeStamp.hidden = true;
+        placeStamp.removeAttribute('src');
     }
 
-    // Отзывы
-    placeReviews.replaceChildren();
-
-    if (Array.isArray(place.reviews) && place.reviews.length > 0) {
-        place.reviews.forEach(review => {
-            const reviewElement = document.createElement('div');
-            reviewElement.className = 'place-panel-review';
-
-            const author = document.createElement('strong');
-            author.textContent = review.user_name || 'Пользователь';
-
-            const rating = document.createElement('p');
-            rating.textContent = `Оценка: ${review.rating}/5`;
-
-            const text = document.createElement('p');
-            text.textContent = review.text || '';
-
-            const date = document.createElement('p');
-            date.textContent = review.created_at || '';
-
-            reviewElement.append(author, rating, text, date);
-            placeReviews.append(reviewElement);
-        });
-    } else {
-        const message = document.createElement('p');
-        message.textContent = 'Отзывов пока нет';
-        placeReviews.append(message);
+    // У каждого заведения свой адрес отправки формы визита
+    if (checkinForm) {
+        checkinForm.action = `/places/${place.id}/checkin/`;
+        checkinForm.reset();
+        checkinForm.hidden = false;
     }
+
+    // Django уже сформировал список, звёзды и форму через reviews.html
+    placeReviews.innerHTML = place.reviews_html;
 }
 
 
-// Открытие карточки заведения
+// Открытие карточки по нажатию на метку или после отправки отзыва
 async function openPlaceCard(placeId) {
     if (!placePanel) return;
 
-    // Отменяем предыдущий запрос
+    // Если быстро нажали на другую метку, отменяем загрузку старой карточки
     placeRequest?.abort();
 
     const controller = new AbortController();
@@ -96,15 +75,19 @@ async function openPlaceCard(placeId) {
 
     placePanel.classList.add('is-open');
     placeTitle.textContent = 'Загрузка...';
-
-    // Очищаем информацию о предыдущем заведении
     placeAddress.textContent = '';
     placeRating.textContent = '';
     placeDescription.textContent = '';
+
     placePhotos.replaceChildren();
     placeReviews.replaceChildren();
+
     placeStamp.hidden = true;
     placeStamp.removeAttribute('src');
+
+    if (checkinForm) {
+        checkinForm.hidden = true;
+    }
 
     try {
         const response = await fetch(`/api/places/${placeId}/`, {
@@ -112,15 +95,14 @@ async function openPlaceCard(placeId) {
         });
 
         if (!response.ok) {
-            throw new Error(`Ошибка API: ${response.status}`);
+            throw new Error(`Ошибка загрузки карточки: HTTP ${response.status}`);
         }
 
         const place = await response.json();
 
-        if (controller.signal.aborted) return;
-
-        fillPlaceCard(place);
-
+        if (!controller.signal.aborted) {
+            fillPlaceCard(place);
+        }
     } catch (error) {
         if (error.name === 'AbortError') return;
 
@@ -135,7 +117,6 @@ async function openPlaceCard(placeId) {
 }
 
 
-// Закрытие карточки
 function closePlaceCard() {
     placeRequest?.abort();
     placeRequest = null;
@@ -145,15 +126,7 @@ function closePlaceCard() {
 placePanelClose?.addEventListener('click', closePlaceCard);
 
 
-// Инициализация карты
-if (mapElement) {
-    initYandexMap().catch(error => {
-        console.error('Ошибка загрузки Яндекс Карт:', error);
-        mapElement.classList.add('map-error');
-        mapElement.textContent = 'Не удалось загрузить карту. Проверьте API-ключ и подключение к интернету.';
-    });
-}
-
+// Яндекс Карты
 async function initYandexMap() {
     if (typeof ymaps3 === 'undefined') {
         throw new Error('JavaScript API Яндекс Карт не загрузился');
@@ -179,22 +152,21 @@ async function initYandexMap() {
     map.addChild(new YMapDefaultSchemeLayer());
     map.addChild(new YMapDefaultFeaturesLayer());
 
-    // Получаем список заведений из Django
     try {
         const response = await fetch('/api/places/');
 
         if (!response.ok) {
-            throw new Error(`Ошибка API: ${response.status}`);
+            throw new Error(`Ошибка загрузки заведений: HTTP ${response.status}`);
         }
 
         const places = await response.json();
 
         if (!Array.isArray(places)) {
-            throw new Error('Неверный формат данных API');
+            throw new Error('API вернул неверный формат списка заведений');
         }
 
-        places.forEach(place => {
-            if (place.lat == null || place.lon == null) return;
+        for (const place of places) {
+            if (place.lat == null || place.lon == null) continue;
 
             const latitude = Number(place.lat);
             const longitude = Number(place.lon);
@@ -205,11 +177,10 @@ async function initYandexMap() {
                 Math.abs(latitude) > 90 ||
                 Math.abs(longitude) > 180
             ) {
-                console.warn('Некорректные координаты:', place);
-                return;
+                console.warn('Некорректные координаты заведения:', place);
+                continue;
             }
 
-            // Создаём элемент метки
             const markerElement = document.createElement('div');
             markerElement.className = 'place-marker';
 
@@ -218,25 +189,30 @@ async function initYandexMap() {
             markerButton.type = 'button';
             markerButton.title = place.name;
 
-            markerElement.append(markerButton);
-
-            // Открываем боковую карточку по нажатию
             markerButton.addEventListener('click', () => {
                 openPlaceCard(place.id);
             });
 
-            // Добавляем метку на карту
+            markerElement.append(markerButton);
+
             map.addChild(new YMapMarker({
                 coordinates: [longitude, latitude]
             }, markerElement));
-        });
-
-        console.log(`Получено заведений: ${places.length}`);
-
+        }
     } catch (error) {
-        console.error('Ошибка загрузки заведений:', error);
+        console.error('Не удалось загрузить метки заведений:', error);
     }
 }
+
+if (mapElement) {
+    initYandexMap().catch(error => {
+        console.error('Ошибка загрузки Яндекс Карт:', error);
+        mapElement.classList.add('map-error');
+        mapElement.textContent =
+            'Не удалось загрузить карту. Проверьте API-ключ и подключение к интернету.';
+    });
+}
+
 
 // Модальные окна входа и регистрации
 const loginModal = document.querySelector('.login-backdrop');
@@ -245,6 +221,8 @@ const registerModal = document.querySelector('.register-backdrop');
 if (loginModal && registerModal) {
     const modals = [loginModal, registerModal];
     const openLoginButton = document.querySelector('.open-login');
+    const checkinLoginButton = document.querySelector('.checkin-login');
+
     let returnFocus = null;
 
     function activeModal() {
@@ -252,28 +230,27 @@ if (loginModal && registerModal) {
     }
 
     function showModal(modal, rememberFocus = true) {
-        if (!modal) return;
-
         if (rememberFocus && !activeModal()) {
             returnFocus = document.activeElement;
         }
 
-        modals.forEach(item => {
+        for (const item of modals) {
             item.classList.toggle('is-open', item === modal);
-        });
+        }
 
         document.body.classList.add('modal-open');
 
         const firstInput = modal.querySelector(
             'input:not([type="hidden"]):not([type="checkbox"])'
         );
+
         (firstInput || modal.querySelector('.modal-close'))?.focus();
     }
 
     function closeModal() {
-        modals.forEach(modal => {
+        for (const modal of modals) {
             modal.classList.remove('is-open');
-        });
+        }
 
         document.body.classList.remove('modal-open');
 
@@ -285,6 +262,7 @@ if (loginModal && registerModal) {
     }
 
     openLoginButton?.addEventListener('click', () => showModal(loginModal));
+    checkinLoginButton?.addEventListener('click', () => showModal(loginModal));
 
     document.querySelector('.switch-register')?.addEventListener('click', () => {
         showModal(registerModal, false);
@@ -294,15 +272,13 @@ if (loginModal && registerModal) {
         showModal(loginModal, false);
     });
 
-    document.querySelectorAll('.modal-close').forEach(button => {
-        button.addEventListener('click', closeModal);
-    });
+    for (const modal of modals) {
+        modal.querySelector('.modal-close')?.addEventListener('click', closeModal);
 
-    modals.forEach(modal => {
         modal.addEventListener('click', event => {
             if (event.target === modal) closeModal();
         });
-    });
+    }
 
     document.addEventListener('keydown', event => {
         const modal = activeModal();
@@ -313,23 +289,23 @@ if (loginModal && registerModal) {
             return;
         }
 
-        if (event.key === 'Tab') {
-            const elements = [...modal.querySelectorAll(
-                'button, a[href], input:not([type="hidden"]), select, textarea'
-            )].filter(element => !element.disabled && element.getClientRects().length);
+        if (event.key !== 'Tab') return;
 
-            if (!elements.length) return;
+        const elements = [...modal.querySelectorAll(
+            'button, a[href], input:not([type="hidden"]), select, textarea'
+        )].filter(element => !element.disabled && element.getClientRects().length);
 
-            const first = elements[0];
-            const last = elements[elements.length - 1];
+        if (!elements.length) return;
 
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
+        const first = elements[0];
+        const last = elements[elements.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
         }
     });
 
@@ -338,4 +314,12 @@ if (loginModal && registerModal) {
     } else if (loginModal.classList.contains('open-on-load')) {
         showModal(loginModal);
     }
+}
+
+
+// После публикации или изменения отзыва Django возвращает на /?place=5
+const requestedPlace = new URLSearchParams(window.location.search).get('place');
+
+if (requestedPlace && /^\d+$/.test(requestedPlace)) {
+    openPlaceCard(requestedPlace);
 }

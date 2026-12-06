@@ -6,7 +6,14 @@ from users.models import User
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from users.register_forms import LoginForm, UserRegisterForm
-from .services import create_review, create_place_visit
+from .services import create_review, create_place_visit, update_place_rating
+from .places_forms import PlaceVisitForm
+from django.contrib import messages
+from django.shortcuts import render, get_object_or_404, redirect
+from django.db import transaction
+from django.urls import reverse
+from .places_forms import PlaceVisitForm, ReviewForm
+from django.template.loader import render_to_string
 
 def serialize_place(place):
     return {
@@ -59,7 +66,39 @@ def place_detail_api(request, pk):
     else:
         data['has_visited'] = False
         data['has_reviewed'] = False
+    reviews = Review.objects.filter(place=place).select_related("user").order_by(
+        "-created_at", "-pk"
+    )
 
+    own_review = None
+    if user_id:
+        own_review = reviews.filter(user_id=user_id).first()
+
+    other_reviews = reviews
+    if own_review is not None:
+        other_reviews = reviews.exclude(pk=own_review.pk)
+
+    review_form = None
+    if own_review is not None:
+        review_form = ReviewForm(initial={
+            "rating": own_review.rating,
+            "text": own_review.text,
+        })
+    elif user_id and data["has_visited"]:
+        review_form = ReviewForm()
+
+    data["reviews_html"] = render_to_string(
+        "reviews.html",
+        {
+            "place": place,
+            "own_review": own_review,
+            "other_reviews": other_reviews,
+            "review_count": reviews.count(),
+            "review_form": review_form,
+            "signed_in": bool(user_id),
+        },
+        request=request,
+    )
     return JsonResponse(data)  # Возвращаем всю собранную информацию в виде JSON
 
 #Представление для подтверждения посещения (чекин по 8-значному коду)
@@ -103,9 +142,84 @@ def add_review_api(request, pk):
         msg = e.messages[0] if hasattr(e, 'messages') else str(e)
         return JsonResponse({'error': msg}, status=400)
 
+@require_POST
+def checkin_place_form(request, pk):
+    user_id = request.session.get("user_id")
+    if not user_id:
+        messages.error(request, "Войдите в аккаунт для подтверждения посещения.")
+        return redirect("home")
+
+    user = get_object_or_404(User, pk=user_id)
+    place = get_object_or_404(Place, pk=pk)
+    form = PlaceVisitForm(request.POST)
+
+    if not form.is_valid():
+        messages.error(request, form.errors["secret_key"][0])
+        return redirect("home")
+
+    code = form.cleaned_data["secret_key"]
+
+    try:
+        _, stamp_created = create_place_visit(
+            place=place, user=user, secret_key=code
+        )
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        text = f"Посещение «{place.name}» подтверждено."
+        if stamp_created:
+            text += " Вы получили штамп!"
+        messages.success(request, text)
+
+    return redirect("home")
+@require_POST
+def add_review_form(request, pk):
+    place = get_object_or_404(Place, pk=pk)
+    card_url = f"{reverse('home')}?place={place.pk}"
+
+    user_id = request.session.get("user_id")
+    if not user_id:
+        messages.error(request, "Войдите в аккаунт, чтобы оставить отзыв.")
+        return redirect(card_url)
+
+    user = get_object_or_404(User, pk=user_id)
+    form = ReviewForm(request.POST)
+
+    if not form.is_valid():
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+        return redirect(card_url)
+
+    rating = form.cleaned_data["rating"]
+    text = form.cleaned_data["text"]
+
+    try:
+        with transaction.atomic():
+            place = Place.objects.select_for_update().get(pk=pk)
+            own_review = Review.objects.filter(user=user, place=place).first()
+
+            if own_review is None:
+                create_review(user=user, place=place, rating=rating, text=text)
+                message = "Ваш отзыв опубликован."
+            else:
+                own_review.rating = rating
+                own_review.text = text
+                own_review.full_clean()
+                own_review.save(update_fields=["rating", "text"])
+                update_place_rating(place)
+                message = "Ваш отзыв обновлён."
+
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(request, message)
+
+    return redirect(card_url)
 def home_view(request):
-    # Передаем пустые формы для окон фронтендера на главной странице
-    return render(request, 'home.html', {
-        'avt': LoginForm(),
-        'reg': UserRegisterForm(),
+    return render(request, "home.html", {
+        "avt": LoginForm(),
+        "reg": UserRegisterForm(),
+        "visit_form": PlaceVisitForm(),
+        "review_form": ReviewForm(),
     })

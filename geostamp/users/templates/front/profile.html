@@ -1,19 +1,95 @@
-<!DOCTYPE html>
+{% load static %}
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Профиль</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Мой профиль · GeoStamp</title>
+    <link rel="stylesheet" href="{% static 'fonts.css' %}">
+    <link rel="stylesheet" href="{% static 'home.css' %}">
+    <link rel="stylesheet" href="{% static 'front/style/profile.css' %}">
+    <script defer src="{% static 'front/js/profile.js' %}"></script>
 </head>
-<body>
-    <h1>Профиль: {{ user.name }}</h1>
-    <p>Очки: {{ user.points }}</p>
-
-    <form method="POST">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Сохранить</button>
-    </form>
-
-    <p><a href="{% url 'logout_view' %}">Выйти</a></p>
+<body class="page profile-page" data-profile="{{ user.pk }}">
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
+        <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+        <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7.1 1-5.1 5 1.2 7.1L12 18.2l-6.3 3.3 1.2-7.1-5.1-5 7.1-1Z"/></symbol>
+        <symbol id="chart" viewBox="0 0 24 24"><path d="M2 14h4v8H2zM10 9h4v13h-4zM18 3h4v19h-4z"/></symbol>
+        <symbol id="pen" viewBox="0 0 24 24"><path d="m3 21 5-1 13-13-4-4L4 16zM14 6l4 4"/></symbol>
+        <symbol id="mail" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM3 6l9 7 9-7"/></symbol>
+        <symbol id="layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    </svg>
+    <header class="header">
+        <a class="header_logo" href="{% url 'home' %}"><img src="{% static 'images/logo.png' %}" alt=""><span class="header_title">GeoStamp</span></a>
+        <nav class="header_buttons" aria-label="Навигация">
+            <a class="top-bar-button" href="{% url 'home' %}"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg> К карте</a>
+            <a class="top-bar-button" href="{% url 'logout_view' %}">Выйти</a>
+        </nav>
+    </header>
+    <main class="profile-main">
+        <h1>Мой профиль</h1>
+        <div class="profile-layout">
+            <div class="sidebar">
+                <section class="card identity" aria-label="Карточка пользователя">
+                    <div class="person">
+                        <div class="avatar" aria-hidden="true"></div>
+                        <div class="person-info">
+                            <h2>{{ user.name }}</h2>
+                            <p><svg class="icon" aria-hidden="true"><use href="#mail"/></svg> {{ user.email }}</p>
+                        </div>
+                    </div>
+                    <details class="editor" {% if password_form.errors %}open{% endif %}>
+                        <summary class="outline"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg> Редактировать</summary>
+                        <form method="post" class="password-form">
+                            {% csrf_token %}
+                            <h3>Смена пароля</h3>
+                            {{ password_form.non_field_errors }}
+                            {% for field in password_form %}
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}{{ field.errors }}
+                            {% endfor %}
+                            <button type="submit" class="confirm">Подтвердить</button>
+                        </form>
+                    </details>
+                    {% if password_changed %}<p role="status" class="success">Пароль изменён.</p>{% endif %}
+                    <dl class="stats">
+                        <div><dt><svg class="icon" aria-hidden="true"><use href="#star"/></svg>Баллы</dt><dd>{{ user.points }}</dd></div>
+                        <div><dt><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>Рейтинг</dt><dd>{{ rank }}</dd></div>
+                        <div><dt><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>Посещённых мест</dt><dd>{{ places_count }}</dd></div>
+                    </dl>
+                </section>
+                <section class="card awards">
+                    <h2>Достижения</h2>
+                    {% for item in earned_achievements %}
+                    <article class="award">
+                        <div class="award-art">{% if item.achievement.image %}<img src="{{ item.achievement.image.url }}" alt="">{% else %}<svg class="icon" aria-hidden="true"><use href="#star"/></svg>{% endif %}</div>
+                        <div><h3>{{ item.achievement.title }}</h3><p>{{ item.achievement.description }}</p></div>
+                        <span class="earned" title="Получено {{ item.earned_at|date:'d.m.Y' }}" aria-label="Получено {{ item.earned_at|date:'d.m.Y' }}">✓</span>
+                    </article>
+                    {% empty %}<p class="empty">Пока нет полученных достижений.</p>{% endfor %}
+                </section>
+            </div>
+            <section class="card notebook">
+                <div class="book-head">
+                    <div><h2>Мой блокнот</h2><p>Ваша коллекция штампов из посещённых мест</p></div>
+                    <details class="paper-menu">
+                        <summary class="outline"><svg class="icon" aria-hidden="true"><use href="#layers"/></svg> Фон страниц <span aria-hidden="true">▾</span></summary>
+                        <fieldset><legend class="sr-only">Фон страниц</legend>
+                            <label><input type="radio" name="paper" value="lined" checked><i class="swatch lined"></i>Линейка</label>
+                            <label><input type="radio" name="paper" value="grid"><i class="swatch grid"></i>Клетка</label>
+                            <label><input type="radio" name="paper" value="white"><i class="swatch"></i>Белый</label>
+                        </fieldset>
+                    </details>
+                </div>
+                <div class="paper">
+                    {% for stamp in stamps %}
+                    <a class="stamp" href="{% url 'home' %}?place={{ stamp.place_id }}" title="{{ stamp.place.name }}">
+                        {% if stamp.place.stamp_image %}<img src="{{ stamp.place.stamp_image.url }}" alt="{{ stamp.place.name }}">{% else %}<span>{{ stamp.place.name }}</span>{% endif %}
+                    </a>
+                    {% empty %}<div class="empty-book"><p>Пока нет отметок</p><a href="{% url 'home' %}">Открыть карту</a></div>{% endfor %}
+                </div>
+            </section>
+        </div>
+    </main>
 </body>
 </html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Главная GeoStamp</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'home.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'fonts.css' %}">
+    <link rel="icon" href="{% static 'images/logo.png' %}">
+</head>
+<body>
+    <h3>Отзывы ({{ review_count }})</h3>
+
+    {% if own_review %}
+        <article class="place-panel-review">
+            <strong>{{ own_review.user.name }} · Ваш отзыв</strong>
+            <p>Оценка: {{ own_review.rating }} из 5</p>
+            {% if own_review.text %}<p>{{ own_review.text }}</p>{% endif %}
+            <small>{{ own_review.created_at|date:"d.m.Y H:i" }}</small>
+        </article>
+    {% endif %}
+
+    {% if review_form %}
+        <details class="review-editor">
+            <summary>
+                {% if own_review %}Изменить отзыв{% else %}Оставить отзыв{% endif %}
+            </summary>
+
+            <form method="post" action="{% url 'add_review_form' place.pk %}">
+                {% csrf_token %}
+
+                <fieldset class="review-stars">
+                    <legend>Ваша оценка</legend>
+                    {% for option in review_form.rating %}
+                        <label class="review-star">
+                            {{ option.tag }}
+                            <span aria-hidden="true">★</span>
+                            <span class="star-value">{{ option.choice_label }} из 5</span>
+                        </label>
+                    {% endfor %}
+                </fieldset>
+
+                <p>
+                    {{ review_form.text.label_tag }}
+                    {{ review_form.text }}
+                </p>
+
+                <button type="submit" class="submit-button">
+                    {% if own_review %}Сохранить изменения{% else %}Опубликовать отзыв{% endif %}
+                </button>
+            </form>
+        </details>
+    {% elif signed_in %}
+        <p>Чтобы оставить отзыв, подтвердите посещение заведения.</p>
+    {% else %}
+        <p>Войдите в аккаунт, чтобы оставить отзыв после посещения.</p>
+    {% endif %}
+
+    {% for review in other_reviews %}
+        <article class="place-panel-review">
+            <strong>{{ review.user.name }}</strong>
+            <p>Оценка: {{ review.rating }} из 5</p>
+            {% if review.text %}<p>{{ review.text }}</p>{% endif %}
+            <small>{{ review.created_at|date:"d.m.Y H:i" }}</small>
+        </article>
+    {% empty %}
+        {% if not own_review %}<p>Отзывов пока нет.</p>{% endif %}
+    {% endfor %}
+</body>
+</html>

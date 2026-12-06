@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect
-from .register_forms import UserRegisterForm, LoginForm, ProfileForm
+from .register_forms import UserRegisterForm, LoginForm
 from .models import User
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -48,23 +48,3 @@ def logout_view(request):   # Функцияе для выхода из акка
     request.session.flush() # Полностью очищает данные текущей сессии
     return redirect('home') # Перенаправляет пользователя на главную страницу
 
-def profile_view(request):
-    user_id = request.session.get('user_id')
-    if not user_id:
-        return redirect('login_view')
-
-    user = get_object_or_404(User, pk=user_id)
-
-    if request.method == 'POST':
-        form = ProfileForm(request.POST, instance=user)
-        if form.is_valid():
-            form.save()
-            return redirect('profile_view')
-    else:
-        form = ProfileForm(instance=user)
-
-
-    return render(request, 'front/profile.html', {
-        'user': user,
-        'form': form,
-    })

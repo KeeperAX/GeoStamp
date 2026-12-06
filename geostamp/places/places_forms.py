@@ -1,18 +1,38 @@
-# from django import forms
-# from .models import Place
-# # Пока не нужно
-# class PlaceForm(forms.ModelForm):
-#     class Meta:
-#         model = Place
-#         fields = ('__all__')
-#         lable = {
+from django import forms
 
-#             'name': 'Название заведения',
-#             'description': 'Описание заведения',
-#             'address': 'Адрес заведения',
-#             'secret_key': 'Уникальный ключ',
-#             'rating': 'Рейтинг заведения',
-#             'latitude': 'Координаты по долготе',
-#             'longitude': 'Координаты по ширине'
-            
-#         }
+
+class PlaceVisitForm(forms.Form):
+    secret_key = forms.RegexField(
+        label="Код заведения",
+        regex=r"\A[0-9]{8}\Z",
+        error_messages={
+            "required": "Введите код заведения.",
+            "invalid": "Код должен состоять из восьми цифр.",
+        },
+        widget=forms.TextInput(attrs={
+            "placeholder": "Введите 8 цифр",
+            "inputmode": "numeric",
+            "maxlength": "8",
+            "pattern": "[0-9]{8}",
+        }),
+    )
+class ReviewForm(forms.Form):
+    rating = forms.TypedChoiceField(
+        label="Ваша оценка",
+        choices=[(value, str(value)) for value in range(1, 6)],
+        coerce=int,
+        widget=forms.RadioSelect,
+        error_messages={
+            "required": "Выберите оценку от 1 до 5.",
+            "invalid_choice": "Выберите оценку от 1 до 5.",
+        },
+    )
+    text = forms.CharField(
+        label="Ваш отзыв",
+        max_length=1000,
+        required=False,
+        widget=forms.Textarea(attrs={
+            "rows": 3,
+            "placeholder": "Что вам понравилось в заведении?",
+        }),
+    )

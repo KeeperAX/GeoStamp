@@ -401,3 +401,64 @@
 .place-panel-review p {
     margin: 6px 0;
 }
+
+.place-panel .place-stamp {
+    width: 2px;
+    height: 2px;
+    object-fit: contain;
+    object-position: center;
+}
+
+.visit-message {
+    position: fixed;
+    top: 72px;
+    left: 16px;
+    z-index: 20;
+    max-width: min(360px, 85vw);
+    padding: 0 16px;
+    border: 1px solid #BC4B80;
+    border-radius: 8px;
+    background: white;
+    color: #25588E;
+}
+.review-editor {
+    margin: 12px 0;
+}
+
+.review-editor summary,
+.review-star {
+    cursor: pointer;
+}
+
+.review-stars {
+    display: flex;
+    gap: 4px;
+    margin: 12px 0;
+    padding: 0;
+    border: 0;
+}
+
+.review-star {
+    position: relative;
+    color: #777;
+    font-size: 30px;
+}
+
+.review-star input,
+.star-value {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.review-star:has(input:checked),
+.review-star:has(~ .review-star input:checked) {
+    color: #BC4B80;
+}
+
+.review-star:has(input:focus-visible) {
+    outline: 2px solid #25588E;
+    outline-offset: 2px;
+}

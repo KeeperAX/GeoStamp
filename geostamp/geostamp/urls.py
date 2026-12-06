@@ -1,6 +1,5 @@
 from django.contrib import admin
 from django.urls import path, include
-from users.views import register_view, login_view, logout_view, profile_view
 from places import views
 from django.conf.urls.static import static
 from django.conf import settings
@@ -11,6 +10,8 @@ from places.views import (
     add_review_api,
     home_view,
 )
+from users.views import register_view, login_view, logout_view
+from users.views_profile import profile_view
 urlpatterns = [
     path('', home_view, name='home'),
     path('login/', login_view, name='login_view'),
@@ -22,7 +23,9 @@ urlpatterns = [
     path('api/places/<int:pk>/', place_detail_api, name='place_detail_api'),
     path('api/places/<int:pk>/checkin/', checkin_place_api, name='checkin_place_api'),
     path('api/places/<int:pk>/reviews/', add_review_api, name='add_review_api'),
-
+    path("places/<int:pk>/checkin/", views.checkin_place_form, name="checkin_place_form"),
+    path("places/<int:pk>/reviews/", views.add_review_form, name="add_review_form",
+),
 ]
 
 if settings.DEBUG:
