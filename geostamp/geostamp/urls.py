@@ -12,6 +12,7 @@ from places.views import (
 )
 from users.views import register_view, login_view, logout_view
 from users.views_profile import profile_view
+from users.views_leaderboard import leaderboard_view
 urlpatterns = [
     path('', home_view, name='home'),
     path('login/', login_view, name='login_view'),
@@ -24,8 +25,8 @@ urlpatterns = [
     path('api/places/<int:pk>/checkin/', checkin_place_api, name='checkin_place_api'),
     path('api/places/<int:pk>/reviews/', add_review_api, name='add_review_api'),
     path("places/<int:pk>/checkin/", views.checkin_place_form, name="checkin_place_form"),
-    path("places/<int:pk>/reviews/", views.add_review_form, name="add_review_form",
-),
+    path("places/<int:pk>/reviews/", views.add_review_form, name="add_review_form",),
+    path("leaderboard/", leaderboard_view, name="leaderboard"),
 ]
 
 if settings.DEBUG:
