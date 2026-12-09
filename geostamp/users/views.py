@@ -1,4 +1,3 @@
-
 from django.shortcuts import render, redirect
 from django.contrib.auth.hashers import make_password, check_password
 from django.conf import settings
@@ -15,336 +14,271 @@ from .register_forms import (
     UserRegisterForm,
     LoginForm,
     ChangeEmailForm,
-    ChangePasswordForm
+    ChangePasswordForm,
 )
 from .email_verification import (
     create_verification_token,
-    read_verification_token
+    read_verification_token,
 )
 
 from places.places_forms import PlaceVisitForm, ReviewForm
 
 
-# Формирование главной страницы с необходимыми формами
 def render_home(request, **extra_context):
     context = {
-        'avt': LoginForm(),
-        'reg': UserRegisterForm(),
-        'visit_form': PlaceVisitForm(),
-        'review_form': ReviewForm(),
-        'pending_email': request.session.get('pending_email'),
+        "avt": LoginForm(),
+        "reg": UserRegisterForm(),
+        "visit_form": PlaceVisitForm(),
+        "review_form": ReviewForm(),
+        "pending_email": request.session.get("pending_email"),
     }
-
     context.update(extra_context)
+    return render(request, "home.html", context)
 
-    return render(request, 'home.html', context)
 
-
-# Подтверждение электронной почты после регистрации
 def verify_email(request, token):
     try:
         data = read_verification_token(token)
-
     except signing.SignatureExpired:
-        return HttpResponse('Срок действия ссылки истёк.')
-
+        return HttpResponse("Срок действия ссылки истёк.")
     except signing.BadSignature:
-        return HttpResponse('Недействительная ссылка.')
+        return HttpResponse("Недействительная ссылка.")
 
     user = User.objects.filter(
-        id=data.get('user_id'),
-        email=data.get('email'),
-        password=data.get('password')
+        id=data.get("user_id"),
+        email=data.get("email"),
+        password=data.get("password"),
     ).first()
 
     if user is None:
-        return HttpResponse('Недействительная ссылка.')
+        return HttpResponse("Недействительная ссылка.")
 
     if user.email_confirmed:
-        return HttpResponse('Почта уже подтверждена.')
+        return HttpResponse("Почта уже подтверждена.")
 
-    if request.method == 'POST':
+    if request.method == "POST":
         user.email_confirmed = True
-        user.save(update_fields=['email_confirmed'])
+        user.save(update_fields=["email_confirmed"])
 
         request.session.cycle_key()
-        request.session['user_id'] = user.id
-        request.session['user_name'] = user.name
-        request.session.pop('pending_email', None)
+        request.session["user_id"] = user.id
+        request.session["user_name"] = user.name
+        request.session.pop("pending_email", None)
 
-        return redirect('home')
+        return redirect("home")
 
-    return render(
-        request,
-        'front/style/verify_email.html'
-    )
+    return render(request, "front/style/verify_email.html")
 
 
-# Авторизация
 def login_view(request):
-    if request.method == 'POST':
+    if request.method == "POST":
         form = LoginForm(request.POST)
 
         if form.is_valid():
-            email = form.cleaned_data['email']
-            password = form.cleaned_data['password']
-
+            email = form.cleaned_data["email"]
+            password = form.cleaned_data["password"]
             user = User.objects.filter(email=email).first()
 
             if user and check_password(password, user.password):
-
                 if not user.email_confirmed:
                     form.add_error(
                         None,
-                        'Сначала подтвердите электронную почту.'
+                        "Сначала подтвердите электронную почту.",
                     )
-
                 else:
                     request.session.cycle_key()
-                    request.session['user_id'] = user.id
-                    request.session['user_name'] = user.name
-
-                    return redirect('home')
-
+                    request.session["user_id"] = user.id
+                    request.session["user_name"] = user.name
+                    return redirect("home")
             else:
-                form.add_error(
-                    None,
-                    'Неверная почта или пароль'
-                )
-
+                form.add_error(None, "Неверная почта или пароль")
     else:
         form = LoginForm()
 
     return render_home(
         request,
         avt=form,
-        login_modal_open=True
+        login_modal_open=True,
     )
 
 
-# Регистрация
 def register_view(request):
-    if request.method == 'POST':
+    if request.method == "POST":
         form = UserRegisterForm(request.POST)
 
         if form.is_valid():
             user = form.save(commit=False)
-
-            # Хэширование пароля
-            user.password = make_password(
-                form.cleaned_data['password']
-            )
-
+            user.password = make_password(form.cleaned_data["password"])
             user.email_confirmed = False
             user.save()
 
-            # Создание токена подтверждения
             token = create_verification_token(user)
-
             url = request.build_absolute_uri(
-                reverse('verify_email', args=[token])
+                reverse("verify_email", args=[token])
             )
 
-            # Отправка письма
             send_mail(
-                'Подтверждение почты GeoStamp',
-                f'Перейдите по ссылке для подтверждения:\n{url}',
+                "Подтверждение почты GeoStamp",
+                f"Перейдите по ссылке для подтверждения:\n{url}",
                 settings.DEFAULT_FROM_EMAIL,
                 [user.email],
-                fail_silently=False
+                fail_silently=False,
             )
 
             if settings.DEBUG:
-                print('Ссылка подтверждения:', url)
+                print("Ссылка подтверждения:", url, flush=True)
 
-            request.session['pending_email'] = user.email
-
-            return redirect('home')
-
+            request.session["pending_email"] = user.email
+            return redirect("home")
     else:
         form = UserRegisterForm()
 
     return render_home(
         request,
         reg=form,
-        register_modal_open=True
+        register_modal_open=True,
     )
 
 
-# Выход из аккаунта
 def logout_view(request):
     request.session.flush()
-    return redirect('home')
+    return redirect("home")
 
 
-# Настройки аккаунта
 def account_view(request):
     user = User.objects.filter(
-        id=request.session.get('user_id'),
-        email_confirmed=True
+        id=request.session.get("user_id"),
+        email_confirmed=True,
     ).first()
 
     if user is None:
-        return redirect('home')
+        return redirect("home")
 
-    email_form = ChangeEmailForm(
-        user=user,
-        prefix='email'
-    )
+    email_form = ChangeEmailForm(user=user, prefix="email")
+    password_form = ChangePasswordForm(user=user, prefix="password")
 
-    password_form = ChangePasswordForm(
-        user=user,
-        prefix='password'
-    )
-
-    if request.method == 'POST':
-
-        # Изменение почты
-        if 'change_email' in request.POST:
+    if request.method == "POST":
+        if "change_email" in request.POST:
             email_form = ChangeEmailForm(
                 request.POST,
                 user=user,
-                prefix='email'
+                prefix="email",
             )
 
             if email_form.is_valid():
-                new_email = email_form.cleaned_data['new_email']
+                new_email = email_form.cleaned_data["new_email"]
 
                 token = signing.dumps(
                     {
-                        'user_id': user.id,
-                        'email': new_email,
-                        'nonce': get_random_string(32)
+                        "user_id": user.id,
+                        "email": new_email,
+                        "nonce": get_random_string(32),
                     },
-                    salt='change-email'
+                    salt="change-email",
                 )
 
                 url = request.build_absolute_uri(
-                    reverse(
-                        'confirm_email_change',
-                        args=[token]
-                    )
+                    reverse("confirm_email_change", args=[token])
                 )
 
                 send_mail(
-                    'Изменение почты GeoStamp',
-                    f'Подтвердите новую почту:\n{url}',
+                    "Изменение почты GeoStamp",
+                    f"Подтвердите новую почту:\n{url}",
                     settings.DEFAULT_FROM_EMAIL,
                     [new_email],
-                    fail_silently=False
+                    fail_silently=False,
                 )
 
                 if settings.DEBUG:
                     print(
-                        'Ссылка подтверждения новой почты:',
-                        url
+                        "Ссылка подтверждения новой почты:",
+                        url,
+                        flush=True,
                     )
 
-                request.session['email_change_token'] = token
-
+                request.session["email_change_token"] = token
                 messages.success(
                     request,
-                    'Подтвердите новую электронную почту'
+                    "Подтвердите новую электронную почту",
                 )
+                return redirect("account")
 
-                return redirect('account')
-
-        # Изменение пароля
-        elif 'change_password' in request.POST:
+        elif "change_password" in request.POST:
             password_form = ChangePasswordForm(
                 request.POST,
                 user=user,
-                prefix='password'
+                prefix="password",
             )
 
             if password_form.is_valid():
                 user.password = make_password(
-                    password_form.cleaned_data['new_password']
+                    password_form.cleaned_data["new_password"]
                 )
-
-                user.save(update_fields=['password'])
+                user.save(update_fields=["password"])
 
                 request.session.cycle_key()
+                request.session.pop("email_change_token", None)
 
-                request.session.pop(
-                    'email_change_token',
-                    None
-                )
-
-                messages.success(
-                    request,
-                    'Пароль успешно изменён'
-                )
-
-                return redirect('account')
+                messages.success(request, "Пароль успешно изменён")
+                return redirect("account")
 
     return render(
         request,
-        'front/account.html',
+        "front/account.html",
         {
-            'user': user,
-            'email_form': email_form,
-            'password_form': password_form
-        }
+            "user": user,
+            "email_form": email_form,
+            "password_form": password_form,
+        },
     )
 
 
-# Подтверждение изменения почты
 def confirm_email_change(request, token):
-
-    if request.session.get('email_change_token') != token:
-        return HttpResponse('Недействительная ссылка.')
+    if request.session.get("email_change_token") != token:
+        return HttpResponse("Недействительная ссылка.")
 
     try:
         data = signing.loads(
             token,
-            salt='change-email',
-            max_age=86400
+            salt="change-email",
+            max_age=86400,
         )
-
     except signing.SignatureExpired:
-        return HttpResponse('Срок действия ссылки истёк.')
-
+        return HttpResponse("Срок действия ссылки истёк.")
     except signing.BadSignature:
-        return HttpResponse('Недействительная ссылка.')
+        return HttpResponse("Недействительная ссылка.")
 
     user = User.objects.filter(
-        id=request.session.get('user_id'),
-        email_confirmed=True
+        id=request.session.get("user_id"),
+        email_confirmed=True,
     ).first()
 
-    if user is None or user.id != data.get('user_id'):
-        return HttpResponse('Необходимо войти в аккаунт.')
+    if user is None or user.id != data.get("user_id"):
+        return HttpResponse("Необходимо войти в аккаунт.")
 
-    if request.method == 'POST':
-        new_email = data.get('email')
+    if request.method == "POST":
+        new_email = data.get("email")
 
         if not new_email:
-            return HttpResponse('Недействительная ссылка.')
+            return HttpResponse("Недействительная ссылка.")
 
-        if User.objects.filter(
-            email__iexact=new_email
-        ).exclude(id=user.id).exists():
-            return HttpResponse('Почта уже используется.')
+        if (
+            User.objects
+            .filter(email__iexact=new_email)
+            .exclude(id=user.id)
+            .exists()
+        ):
+            return HttpResponse("Почта уже используется.")
 
         user.email = new_email
 
         try:
-            user.save(update_fields=['email'])
-
+            user.save(update_fields=["email"])
         except IntegrityError:
-            return HttpResponse('Почта уже используется.')
+            return HttpResponse("Почта уже используется.")
 
-        request.session.pop('email_change_token', None)
+        request.session.pop("email_change_token", None)
+        messages.success(request, "Почта успешно изменена")
+        return redirect("account")
 
-        messages.success(
-            request,
-            'Почта успешно изменена'
-        )
-
-        return redirect('account')
-
-    return render(
-        request,
-        'front/style/verify_email.html'
-    )
+    return render(request, "front/style/verify_email.html")
