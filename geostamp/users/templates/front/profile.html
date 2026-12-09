@@ -32,7 +32,13 @@
             <div class="sidebar">
                 <section class="card identity" aria-label="Карточка пользователя">
                     <div class="person">
-                        <div class="avatar" aria-hidden="true"></div>
+                        <div class="avatar">
+                            {% if user.avatar %}
+                                <img src="{{ user.avatar.url }}" alt="Фото профиля">
+                            {% else %}
+                                <span>{{ user.name|first|upper }}</span>
+                            {% endif %}
+                        </div>
                         <div class="person-info">
                             <h2>{{ user.name }}</h2>
                             <p><svg class="icon" aria-hidden="true"><use href="#mail"/></svg> {{ user.email }}</p>
@@ -40,6 +46,25 @@
                     </div>
                     <details class="editor" {% if password_form.errors %}open{% endif %}>
                         <summary class="outline"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg> Редактировать</summary>
+                        <form method="post"
+                              action="{% url 'upload_avatar' %}"
+                              enctype="multipart/form-data"
+                              class="password-form">
+
+                            {% csrf_token %}
+
+                            <h3>Изменить фото профиля</h3>
+
+                            <input type="file"
+                                   name="avatar"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   required>
+
+                            <button type="submit" class="confirm">
+                                Сохранить фотографию
+                            </button>
+                        </form>
+
                         <form method="post" class="password-form">
                             {% csrf_token %}
                             <h3>Смена пароля</h3>
@@ -51,6 +76,11 @@
                             <button type="submit" class="confirm">Подтвердить</button>
                         </form>
                     </details>
+                    {% for message in messages %}
+                        <p class="{% if message.tags == 'success' %}success{% else %}upload-error{% endif %}">
+                            {{ message }}
+                        </p>
+                    {% endfor %}
                     {% if password_changed %}<p role="status" class="success">Пароль изменён.</p>{% endif %}
                     <dl class="stats">
                         <div><dt><svg class="icon" aria-hidden="true"><use href="#star"/></svg>Баллы</dt><dd>{{ user.points }}</dd></div>

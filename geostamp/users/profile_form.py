@@ -42,3 +42,23 @@ class ProfileForm(forms.Form):
         if not updated:
             self.add_error(None, "Пароль уже изменился. Введите текущий пароль ещё раз.")
         return bool(updated)
+
+
+class AvatarUploadForm(forms.Form):
+    avatar = forms.ImageField(
+        label="Фото профиля", required=True,
+        widget=forms.ClearableFileInput(
+            attrs={"accept": "image/jpeg,image/png,image/webp"}
+        ),
+    )
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data["avatar"]
+
+        if avatar.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Размер изображения не должен превышать 5 МБ.")
+
+        if avatar.image.format not in {"JPEG", "PNG", "WEBP"}:
+            raise forms.ValidationError("Допустимы только JPG, PNG и WEBP.")
+
+        return avatar

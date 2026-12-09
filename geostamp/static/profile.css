@@ -24,6 +24,9 @@
 .identity { padding: 18px; position: relative; }
 .person { min-height: 125px; display: flex; align-items: center; gap: 14px; }
 .avatar { width: clamp(75px, 9vw, 116px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #d65b8a; background: #fff; flex-shrink: 0; }
+.avatar {display: grid; place-items: center; overflow: hidden; font-size: 2rem; font-weight: 700; color: #25588E; }
+.avatar img {width: 100%; height: 100%; object-fit: cover; display: block; }
+.upload-error {color: #a42448; margin-top: 0.5rem; }
 .person-info { min-width: 0; padding-top: 24px; overflow-wrap: anywhere; }
 .person-info h2 { font-size: clamp(20px, 2vw, 27px); }
 .person-info p { margin-top: 6px; }

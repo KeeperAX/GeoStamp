@@ -11,6 +11,32 @@ class User(models.Model):
     email_confirmed = models.BooleanField(default=False)
     registered_on = models.DateTimeField(auto_now_add=True)
     points = models.PositiveIntegerField(default=0)
+    avatar = models.ImageField(
+        upload_to='avatars/',
+        blank=True,
+        null=True
+    )
 
     def __str__(self):
         return f"{self.name} ({self.email})"
+
+# Временная заглушка, Тём, потом заменишь на свою
+class PendingEmailChange(models.Model):
+    id = models.AutoField(primary_key=True)
+
+    email = models.EmailField(max_length=50)
+
+    nonce = models.CharField(
+        max_length=64,
+        unique=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="pending_email_change"
+    )

@@ -1,7 +1,10 @@
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .models import User
-from .profile_form import ProfileForm
+from .profile_form import ProfileForm, AvatarUploadForm
+
+from django.contrib import messages
+from django.views.decorators.http import require_POST
 
 
 def profile_view(request):
@@ -42,3 +45,26 @@ def profile_view(request):
         "stamps": stamps,
         "earned_achievements": earned_achievements,
     })
+
+
+@require_POST
+def upload_avatar_view(request):
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        return redirect("login_view")
+
+    user = get_object_or_404(User, pk=user_id)
+
+    form = AvatarUploadForm(request.POST,request.FILES)
+
+    if form.is_valid():
+        user.avatar = form.cleaned_data["avatar"]
+        user.save(update_fields=["avatar"])
+
+        messages.success(request,"Фото профиля успешно обновлено!")
+    else:
+        messages.error(request,"Не удалось загрузить фото. "
+        "Проверь формат и размер изображения.")
+
+    return redirect("profile_view")

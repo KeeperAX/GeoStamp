@@ -20,7 +20,7 @@ from users.views import (
     account_view,
     confirm_email_change,
 )
-from users.views_profile import profile_view
+from users.views_profile import profile_view, upload_avatar_view
 from users.views_leaderboard import leaderboard_view
 
 
@@ -32,6 +32,7 @@ urlpatterns = [
     path("register/", register_view, name="register_view"),
     path("logout/", logout_view, name="logout_view"),
     path("profile/", profile_view, name="profile_view"),
+    path("profile/avatar/", upload_avatar_view, name="upload_avatar"),
     path("account/", account_view, name="account"),
     path("leaderboard/", leaderboard_view, name="leaderboard"),
 
