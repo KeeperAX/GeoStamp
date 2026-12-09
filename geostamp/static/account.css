@@ -1,0 +1,99 @@
+body {
+    background-color: #f5f6fa;
+}
+
+.account-container {
+    max-width: 1000px;
+    margin: 90px auto 40px;
+    padding: 0 20px;
+}
+
+.account-container h1 {
+    color: #361f78;
+    margin-bottom: 24px;
+}
+
+.account-info {
+    background: white;
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid #e2e4ec;
+    margin-bottom: 24px;
+}
+
+.account-info p {
+    margin-top: 8px;
+    font-size: 16px;
+}
+
+.account-forms {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.account-card {
+    background: white;
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid #e2e4ec;
+}
+
+.account-card h2 {
+    font-size: 22px;
+    margin-bottom: 24px;
+}
+
+.account-card label {
+    font-size: 15px;
+}
+
+.account-card input {
+    font-size: 15px;
+}
+
+.account-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+.logout-button {
+    display: inline-block;
+    padding: 10px 20px;
+    border: 1px solid #b00020;
+    border-radius: 8px;
+    color: #b00020;
+    text-decoration: none;
+}
+
+.logout-button:hover {
+    background-color: #b00020;
+    color: white;
+}
+
+.account-message {
+    padding: 14px;
+    margin-bottom: 20px;
+    background: #e8f5e9;
+    color: #276738;
+    border-radius: 8px;
+}
+
+@media (max-width: 700px) {
+    .account-forms {
+        grid-template-columns: 1fr;
+    }
+}
+.verification-container {
+    max-width: 460px;
+    margin-top: 130px;
+    text-align: center;
+}
+
+.verification-text {
+    font-size: 16px;
+    line-height: 1.5;
+    margin-bottom: 24px;
+}

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Настройки аккаунта</title>
+
+    {% load static %}
+
+    <link rel="stylesheet" href="{% static 'home.css' %}">
+    <link rel="stylesheet" href="{% static 'account.css' %}">
+    <link rel="icon" href="{% static 'images/logo.png' %}">
+</head>
+
+<body>
+
+<header class="top-bar">
+    <div class="logo">
+        <img src="{% static 'images/logo.png' %}"
+             alt="Логотип GeoStamp">
+        <h1>GeoStamp</h1>
+    </div>
+
+    <a class="top-bar-button" href="{% url 'home' %}">
+        На главную
+    </a>
+</header>
+
+<main class="account-container">
+
+    <h1>Настройки аккаунта</h1>
+
+    <div class="account-info">
+        <h2>{{ user.name }}</h2>
+        <p>Текущая почта: {{ user.email }}</p>
+    </div>
+
+    {% for message in messages %}
+        <div class="account-message">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    <div class="account-forms">
+
+        <section class="account-card">
+            <h2>Изменение почты</h2>
+
+            <form method="POST" class="login-form">
+                {% csrf_token %}
+
+                {{ email_form.as_p }}
+
+                <button class="submit-button"
+                        type="submit"
+                        name="change_email">
+                    Изменить почту
+                </button>
+            </form>
+        </section>
+
+        <section class="account-card">
+            <h2>Изменение пароля</h2>
+
+            <form method="POST" class="login-form">
+                {% csrf_token %}
+
+                {{ password_form.as_p }}
+
+                <button class="submit-button"
+                        type="submit"
+                        name="change_password">
+                    Изменить пароль
+                </button>
+            </form>
+        </section>
+
+    </div>
+
+    <div class="account-actions">
+        <a class="logout-button"
+           href="{% url 'logout_view' %}">
+            Выйти из аккаунта
+        </a>
+    </div>
+
+</main>
+
+</body>
+</html>

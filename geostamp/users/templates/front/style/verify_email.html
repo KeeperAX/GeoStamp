@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Подтверждение почты GeoStamp</title>
+
+    {% load static %}
+
+    <link rel="stylesheet" href="{% static 'home.css' %}">
+    <link rel="stylesheet" href="{% static 'account.css' %}">
+    <link rel="icon" href="{% static 'images/logo.png' %}">
+</head>
+
+<body>
+
+<header class="top-bar">
+    <div class="logo">
+        <img src="{% static 'images/logo.png' %}"
+             alt="Логотип GeoStamp">
+        <h1>GeoStamp</h1>
+    </div>
+
+    <a class="top-bar-button" href="{% url 'home' %}">
+        На главную
+    </a>
+</header>
+
+<main class="account-container verification-container">
+
+    <section class="account-card">
+        <h2>Подтверждение электронной почты</h2>
+
+        <p class="verification-text">
+            Нажмите кнопку, чтобы подтвердить
+            свой электронный адрес.
+        </p>
+
+        <form method="POST" class="login-form">
+            {% csrf_token %}
+
+            <button type="submit" class="submit-button">
+                Подтвердить почту
+            </button>
+        </form>
+    </section>
+
+</main>
+
+</body>
+</html>
