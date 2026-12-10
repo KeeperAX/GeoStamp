@@ -1,11 +1,9 @@
 from django.core.exceptions import ValidationError
-from .models import Review, Visit, Place, generate_place_code
+from .models import Review, Visit, Place
 from django.db.models import Avg, F
 from django.db import transaction
 from django.utils import timezone
 from users.models import User
-
-from django.conf import settings
 from achievements.services import award_stamp_achievements, give_stamp
 
 def update_place_rating(place):                         #Среднее значение
@@ -31,16 +29,6 @@ def create_place_visit(place, user, secret_key):
     _, stamp_created = give_stamp(user=user, place=place)
     award_stamp_achievements(user)
 
-    place.secret_key = generate_place_code()
-    while Place.objects.filter(secret_key=place.secret_key).exists():
-        place.secret_key = generate_place_code()
-
-    place.save(update_fields=["secret_key"])
-
-    if settings.DEBUG:
-        transaction.on_commit(
-            lambda: print(f"[GeoStamp] {place.name}: {place.secret_key}", flush=True)
-        )
 
     return visit, stamp_created
 

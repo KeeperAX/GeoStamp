@@ -1,7 +1,7 @@
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .models import User
-from .profile_form import ProfileForm, AvatarUploadForm
+from .profile_forms import ProfileForm, AvatarUploadForm
 
 from django.contrib import messages
 from django.views.decorators.http import require_POST

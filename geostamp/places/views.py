@@ -1,19 +1,18 @@
 import json
 from django.http.response import JsonResponse
-from django.shortcuts import render, get_object_or_404
 from .models import Place, Review, Visit
 from users.models import User
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from users.register_forms import LoginForm, UserRegisterForm
 from .services import create_review, create_place_visit, update_place_rating
-from .places_forms import PlaceVisitForm
 from django.contrib import messages
 from django.shortcuts import render, get_object_or_404, redirect
 from django.db import transaction
 from django.urls import reverse
 from .places_forms import PlaceVisitForm, ReviewForm
 from django.template.loader import render_to_string
+from django.conf import settings
 
 def serialize_place(place):
     return {
@@ -116,7 +115,7 @@ def checkin_place_api(request, pk):
         if not isinstance(body, dict):
             return JsonResponse({'error': 'Неверный формат запроса.'},status=400)
         _, stamp_created = create_place_visit(place=place,user=user, secret_key=body.get('secret_key', ''))
-        return JsonResponse({'status': 'ok', 'message': 'Посещение подтверждено! Теперь вы можете оставить отзыв.', 'stamp_awarded': stamp_created}, status=201)
+        return JsonResponse({'status': 'ok', 'message': 'Теперь вы можете оставить отзыв.', 'stamp_awarded': stamp_created}, status=201)
     except ValidationError as e:
         msg = e.messages[0] if hasattr(e, 'messages') else str(e)
         return JsonResponse({'error': msg}, status=400)
@@ -167,8 +166,6 @@ def checkin_place_form(request, pk):
         messages.error(request, error.messages[0])
     else:
         text = f"Посещение «{place.name}» подтверждено."
-        if stamp_created:
-            text += " Вы получили штамп!"
         messages.success(request, text)
 
     return redirect("home")
@@ -217,6 +214,10 @@ def add_review_form(request, pk):
 
     return redirect(card_url)
 def home_view(request):
+    if settings.DEBUG:
+        print("Коды заведений:", flush=True)
+        for name, code in Place.objects.order_by("name").values_list("name", "secret_key"):
+            print(f"{name}: {code}", flush=True)
     return render(request, "home.html", {
         "avt": LoginForm(),
         "reg": UserRegisterForm(),

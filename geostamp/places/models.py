@@ -12,7 +12,6 @@ class Place(models.Model):
     id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=50)
     description = models.TextField(blank=True, default='')
-    street = models.CharField(max_length=100, default='')
     address = models.CharField(max_length=100, default='')
     latitude = models.FloatField(validators=[MinValueValidator(-90), MaxValueValidator(90)])
     longitude = models.FloatField(validators=[MinValueValidator(-180), MaxValueValidator(180)])

@@ -4,6 +4,7 @@ from .models import User
 class LoginForm(forms.Form):                                                #Форма входа (Не привязана к сохранению в БД из-за Form)
     email = forms.EmailField(label="Почта")                                              #Поле ввода почты (автоматическая форма)
     password = forms.CharField(widget=forms.PasswordInput, label = "Пароль")                  #Поле ввода пароля (автоматическая форма)
+    widget = forms.PasswordInput,
     class Meta:                                                             #Вложенный класс метаданных (для обычной forms.Form он не работает Meta используется только в ModelForm)
         model = User                                                        #Указатель модели (игнорируют Forms.Form)
         fields = ('email', 'password')                                      #Список полей модели (также игнорируется в forms.Form)
@@ -18,6 +19,12 @@ class UserRegisterForm(forms.ModelForm):                                    #С�
         label='Согласие на обработку персональных данных',
         required=True,                                                      #Делаем это поле обязательным
         error_messages={'required': 'Необходимо дать согласие'}
+    )
+    password = forms.CharField(
+        label="Пароль",
+        min_length=8,
+        widget=forms.PasswordInput,
+        error_messages={"min_length": "Пароль должен содержать не менее 8 символов.",},
     )
     class Meta:
         model = User
