@@ -1,132 +1,140 @@
-<!doctype html>
+<!DOCTYPE html>
 {% load static %}
 <html lang="ru">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Мой профиль · GeoStamp</title>
-    <link rel="stylesheet" href="{% static 'fonts.css' %}">
-    <link rel="stylesheet" href="{% static 'home.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'profile.css' %}">
-    <script defer src="{% static 'js/profile.js' %}"></script>
-</head>
-<body class="page profile-page" data-profile="{{ user.pk }}">
-    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
-        <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
-        <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7.1 1-5.1 5 1.2 7.1L12 18.2l-6.3 3.3 1.2-7.1-5.1-5 7.1-1Z"/></symbol>
-        <symbol id="chart" viewBox="0 0 24 24"><path d="M2 14h4v8H2zM10 9h4v13h-4zM18 3h4v19h-4z"/></symbol>
-        <symbol id="pen" viewBox="0 0 24 24"><path d="m3 21 5-1 13-13-4-4L4 16zM14 6l4 4"/></symbol>
-        <symbol id="mail" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM3 6l9 7 9-7"/></symbol>
-        <symbol id="layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
-    </svg>
-    <header class="header">
-        <a class="header_logo" href="{% url 'home' %}"><img src="{% static 'images/logo.png' %}" alt=""><span class="header_title">GeoStamp</span></a>
-        <nav class="header_buttons" aria-label="Навигация">
-            <a class="top-bar-button" href="{% url 'home' %}"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg> К карте</a>
-            <a class="top-bar-button" href="{% url 'logout_view' %}">Выйти</a>
-        </nav>
-    </header>
-    <main class="profile-main">
-        <h1>Мой профиль</h1>
-        <div class="profile-layout">
-            <div class="sidebar">
-                <section class="card identity" aria-label="Карточка пользователя">
-                    <div class="person">
-                        <div class="avatar">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Профиль GeoStamp</title>
+        <link rel="stylesheet" href="{% static 'fonts.css' %}" />
+        <link rel="stylesheet" href="{% static 'profile.css' %}" />
+        <script src="{% static 'js/profile.js' %}" defer></script>
+    </head>
+    <body>
+        <header class="header">
+            <div class="header_logo">
+                <img src="{% static 'images/logo_new.webp' %}" alt="Логотип GeoStamp" />
+                <h1 class="header_title">GeoStamp</h1>
+            </div>
+            <div class="header_buttons">
+                <button class="profile_button" type="button">К карте</button>
+                <button class="login_button" type="button">Выйти</button>
+            </div>
+        </header>
+        <main class="profile_main">
+            <h2 class="profile_title">Профиль</h2>
+
+            <div class="profile_content">
+                <div class="profile_sidebar">
+                    <section class="profile_card">
+                        <div class="profile_info">
                             {% if user.avatar %}
-                                <img src="{{ user.avatar.url }}" alt="Фото профиля">
+                                <img class="profile_avatar"/>
                             {% else %}
-                                <span>{{ user.name|first|upper }}</span>
+                                <img class="profile_avatar"/>
                             {% endif %}
+                            <div class="profile_user_data">
+                                <h3 class="profile_username">{{ user.name }}</h3>
+                                <p class="profile_email">{{ user.email }}</p>
+                            </div>
+                            <button class="profile_edit_button" type="button">
+                                Редактировать
+                            </button>
                         </div>
-                        <div class="person-info">
-                            <h2>{{ user.name }}</h2>
-                            <p><svg class="icon" aria-hidden="true"><use href="#mail"/></svg> {{ user.email }}</p>
+                        <div class="profile_stats">
+                            <div class="profile_stat">
+                                <img class="profile_stat_icon" src="{% static 'images/points_icon.webp' %}" alt="Иконка баллов" />
+                                <span class="profile_stat_value">{{ user.points }}</span>
+                                <span class="profile_stat_label">Баллы</span>
+                            </div>
+                            <div class="profile_stat">
+                                <img class="profile_stat_icon" src="{% static 'images/rating_icon.webp' %}" alt="Иконка рейтинга" />
+                                <span class="profile_stat_value">{{ rank }}</span>
+                                <span class="profile_stat_label">Рейтинг</span>
+                            </div>
+                            <div class="profile_stat">
+                                <img class="profile_stat_icon" src="{% static 'images/places_icon.webp' %}" alt="Иконка посещённых мест" />
+                                <span class="profile_stat_value">{{ places_count }}</span>
+                                <span class="profile_stat_label">Посещённые места</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="profile_achievements">
+                        <div class="achievements_header">
+                            <h3 class="achievements_title">Достижения</h3>
+                            <a class="achievements_link">Все достижения →</a>
+                        </div>
+                        <div class="achievements_list">
+                            {% for item in earned_achievements %}
+                                <div class="achievement_card">
+                                    {% if item.achievement.image %}
+                                        <img class="achievement_image" src="{{ item.achievement.image.url }}" alt="{{ item.achievement.title }}" />
+                                    {% else %}
+                                        <img class="achievement_image" src="{% static 'images/logo.png' %}" alt="{{ item.achievement.title }}" />
+                                    {% endif %}
+                                    <div class="achievement_info">
+                                        <h4 class="achievement_name">{{ item.achievement.title }}</h4>
+                                        <p class="achievement_description">{{ item.achievement.description }}</p>
+                                    </div>
+                                    <span class="achievement_status" title="Получено {{ item.earned_at|date:'d.m.Y' }}" aria-label="Получено {{ item.earned_at|date:'d.m.Y' }}">✓</span>
+                                </div>
+                            {% empty %}
+                                Пока нет полученных достижений.
+                            {% endfor %}
+                        </div>
+                    </section>
+                </div>
+
+                <section class="profile_notebook">
+                    <div class="notebook_header">
+                        <div class="notebook_info">
+                            <h3 class="notebook_title">Блокнот</h3>
+                            <p class="notebook_description">
+                                Ваша коллекция штампов из посещённых мест
+                            </p>
+                        </div>
+
+                        <div class="notebook_settings">
+                            <button class="notebook_background_button" type="button">
+                                Фон страниц
+                            </button>
+                            <div class="notebook_background_menu" hidden>
+                                <button class="notebook_background_option active" type="button" data-background="notebook_lined">
+                                    В линейку
+                                </button>
+                                <button class="notebook_background_option" type="button" data-background="notebook_squared">
+                                    В клетку
+                                </button>
+                                <button class="notebook_background_option" type="button" data-background="notebook_dotted">
+                                    В точку
+                                </button>
+                                <button class="notebook_background_option" type="button" data-background="notebook_white">
+                                    Пустой лист
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <details class="editor" {% if password_form.errors or email_form.errors %}open{% endif %}>
-                        <summary class="outline"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg> Редактировать</summary>
-                        <form method="post"
-                              action="{% url 'upload_avatar' %}"
-                              enctype="multipart/form-data"
-                              class="password-form">
 
-                            {% csrf_token %}
-
-                            <h3>Изменить фото профиля</h3>
-
-                            <input type="file"
-                                   name="avatar"
-                                   accept="image/jpeg,image/png,image/webp"
-                                   required>
-
-                            <button type="submit" class="confirm">
-                                Сохранить фотографию
+                    <div class="notebook_pages notebook_lined">
+                        {% for stamp in stamps %}
+                            <button class="notebook_stamp" type="button" id="stamp-{{ stamp.place_id }}">
+                                {% if stamp.place.stamp_image %}
+                                    <img class="stamp_image" src="{{ stamp.place.stamp_image.url }}" alt="Штамп {{ stamp.place.name }}" />
+                                {% else %}
+                                    <img class="stamp_image" src="{% static 'images/logo.png' %}" alt="Штамп {{ stamp.place.name }}" />
+                                {% endif %}
                             </button>
-                        </form>
-
-                        <form method="post" class="password-form">
-                            {% csrf_token %}
-                            <h3>Смена пароля</h3>
-                            {{ password_form.non_field_errors }}
-                            {% for field in password_form %}
-                                {{ field.label_tag }}
-                                {{ field }}{{ field.errors }}
-                            {% endfor %}
-                            <button type="submit" class="confirm">Подтвердить</button>
-                        </form>
-                        <form method="post" class="password-form">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="change_email">
-                            <h3>Смена почты</h3>
-                            {{ email_form.as_p }}
-                            <button type="submit" class="confirm">Сохранить почту</button>
-                        </form>
-                    </details>
-                    {% for message in messages %}
-                        <p class="{% if message.tags == 'success' %}success{% else %}upload-error{% endif %}">
-                            {{ message }}
-                        </p>
-                    {% endfor %}
-                    {% if password_changed %}<p role="status" class="success">Пароль изменён.</p>{% endif %}
-                    <dl class="stats">
-                        <div><dt><svg class="icon" aria-hidden="true"><use href="#star"/></svg>Баллы</dt><dd>{{ user.points }}</dd></div>
-                        <div><dt><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>Рейтинг</dt><dd>{{ rank }}</dd></div>
-                        <div><dt><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>Посещённых мест</dt><dd>{{ places_count }}</dd></div>
-                    </dl>
-                </section>
-                <section class="card awards">
-                    <h2>Достижения</h2>
-                    {% for item in earned_achievements %}
-                    <article class="award">
-                        <div class="award-art">{% if item.achievement.image %}<img src="{{ item.achievement.image.url }}" alt="">{% else %}<svg class="icon" aria-hidden="true"><use href="#star"/></svg>{% endif %}</div>
-                        <div><h3>{{ item.achievement.title }}</h3><p>{{ item.achievement.description }}</p></div>
-                        <span class="earned" title="Получено {{ item.earned_at|date:'d.m.Y' }}" aria-label="Получено {{ item.earned_at|date:'d.m.Y' }}">✓</span>
-                    </article>
-                    {% empty %}<p class="empty">Пока нет полученных достижений.</p>{% endfor %}
+                        {% empty %}
+                            Пока нет штампов.
+                        {% endfor %}
+                    </div>
+                    <div class="notebook_pagination">
+                        <button class="notebook_prev_button" type="button" disabled>⏴</button>
+                        <span class="notebook_page_number">1</span>
+                        <button class="notebook_next_button" type="button" disabled>⏵</button>
+                    </div>
                 </section>
             </div>
-            <section class="card notebook">
-                <div class="book-head">
-                    <div><h2>Мой блокнот</h2><p>Ваша коллекция штампов из посещённых мест</p></div>
-                    <details class="paper-menu">
-                        <summary class="outline"><svg class="icon" aria-hidden="true"><use href="#layers"/></svg> Фон страниц <span aria-hidden="true">▾</span></summary>
-                        <fieldset><legend class="sr-only">Фон страниц</legend>
-                            <label><input type="radio" name="paper" value="lined" checked><i class="swatch lined"></i>Линейка</label>
-                            <label><input type="radio" name="paper" value="grid"><i class="swatch grid"></i>Клетка</label>
-                            <label><input type="radio" name="paper" value="white"><i class="swatch"></i>Белый</label>
-                        </fieldset>
-                    </details>
-                </div>
-                <div class="paper">
-                    {% for stamp in stamps %}
-                    <a class="stamp" href="{% url 'home' %}?place={{ stamp.place_id }}" title="{{ stamp.place.name }}">
-                        {% if stamp.place.stamp_image %}<img src="{{ stamp.place.stamp_image.url }}" alt="{{ stamp.place.name }}">{% else %}<span>{{ stamp.place.name }}</span>{% endif %}
-                    </a>
-                    {% empty %}<div class="empty-book"><p>Пока нет отметок</p><a href="{% url 'home' %}">Открыть карту</a></div>{% endfor %}
-                </div>
-            </section>
-        </div>
-    </main>
-</body>
+        </main>
+    </body>
 </html>
