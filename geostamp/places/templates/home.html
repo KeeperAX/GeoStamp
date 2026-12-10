@@ -1,112 +1,178 @@
-<!DOCTYPE html>
+<!doctype html>
+{% load static %}
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Главная GeoStamp</title>
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'home.css' %}?v=4">
+    <title>GeoStamp — карта города</title>
     <link rel="stylesheet" href="{% static 'fonts.css' %}">
-    <link rel="icon" href="{% static 'images/logo.png' %}">
+    <link rel="stylesheet" href="{% static 'home.css' %}?v=5">
+    <link rel="icon" href="{% static 'images/favicon.webp' %}">
 </head>
-
 <body class="page">
     <header class="header">
-        <div class="header_logo">
-            <img src="{% static 'images/logo.png' %}" alt="Логотип GeoStamp">
-            <h1 class="header_title">GeoStamp</h1>
-        </div>
-        <div class="header_buttons">
-            <a class="top-bar-button" href="{% url 'profile_view' %}">Мой блокнот</a>
+        <a class="header_logo" href="{% url 'home' %}">
+            <img src="{% static 'images/logo_new.webp' %}" alt="Логотип GeoStamp">
+            <span class="header_title">GeoStamp</span>
+        </a>
 
+        <nav class="header_buttons">
             {% if request.session.user_id %}
+                <a class="top-bar-button" href="{% url 'profile_view' %}">Профиль</a>
                 <a class="top-bar-button" href="{% url 'logout_view' %}">Выйти</a>
             {% else %}
                 <button class="top-bar-button open-login" type="button">Войти</button>
             {% endif %}
-</div>
+        </nav>
     </header>
+
     {% if messages %}
-    <div class="visit-message" role="status">
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    </div>
+        <div class="visit-message">
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        </div>
     {% endif %}
+
     <section class="map"></section>
+
+    <button class="leaderboard-open-button" type="button">
+        Рейтинг
+    </button>
+
+    <aside class="leaderboard-panel"> 
+        <button class="leaderboard-panel-close" type="button">
+            ×
+        </button>
+        <div class="leaderboard-panel-content">    
+            <h2 class="leaderboard-title">Топ-10 пользователей</h2>
+            <div class="leaderboard-table-wrapper">
+                <table class="leaderboard-table">    
+                    <thead>
+                        <tr>
+                            <th>Место</th>
+                            <th>Пользователь</th>
+                            <th>Баллы</th>
+                        </tr>
+                    </thead>      
+                    <tbody>
+                        {% for leader in leaders %}
+                            <tr>
+                                <td>{{ leader.rank }}</td>
+                                <td>{{ leader.name }}</td>
+                                <td>{{ leader.points }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="leaderboard-empty">
+                                    В рейтинге пока нет пользователей.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>             
+                </table>          
+            </div>     
+        </div>   
+    </aside>
 
     <aside class="place-panel">
         <button class="place-panel-close" type="button">×</button>
-        
+
         <div class="place-panel-content">
             <h2 class="place-title"></h2>
-        
+
             <div class="place-photos"></div>
-        
+
+            <p class="place-description"></p>
             <p class="place-address"></p>
             <p class="place-rating"></p>
-        
-            <h3>Описание</h3>
-            <p class="place-description"></p>
-        
-            <h3>Штамп заведения</h3>
-            <img class="place-stamp"
-             alt="Штамп заведения"
-             style="width: 100px; height: 100px; object-fit: contain;"
-             hidden>
+
+            <h3 class="place-stamp-title">Штамп заведения</h3>
+            <img class="place-stamp" alt="Штамп заведения" hidden>
+
             {% if request.session.user_id %}
-    <form class="checkin-form" method="post" hidden>
-    {% csrf_token %}
+                <form class="checkin-form" method="post" hidden>
+                    {% csrf_token %}
 
-    {{ visit_form.secret_key.label_tag }}
-    {{ visit_form.secret_key }}
+                    {{ visit_form.secret_key.label_tag }}
+                    {{ visit_form.secret_key }}
 
-    <button class="submit-button" type="submit">
-        Подтвердить посещение
-    </button>
-</form>
-{% else %}
-    <button class="submit-button checkin-login" type="button">
-        Войти для подтверждения
-    </button>
-{% endif %}
-
+                    <button class="submit-button" type="submit">
+                        Подтвердить посещение
+                    </button>
+                </form>
+            {% else %}
+                <button class="submit-button checkin-login" type="button">
+                    Войти для подтверждения посещения
+                </button>
+            {% endif %}
 
             <div class="place-reviews"></div>
         </div>
     </aside>
 
     {% if not request.session.user_id %}
-        <div class="modal-backdrop login-backdrop {% if login_modal_open or login_error or avt.errors %}open-on-load{% endif %}">
+        <div class="modal-backdrop login-backdrop {% if open_login_modal or avt.errors %}open-on-load{% endif %}">
             <section class="login-modal">
-                <button class="modal-close" type="button" title="Закрыть">&times;</button>
+                <button class="modal-close" type="button" title="Закрыть">×</button>
                 <h2 class="modal-title">Авторизация</h2>
 
-                <form class="login-form" method="POST" action="{% url 'login_view' %}">
+                <form class="login-form" method="post" action="{% url 'login_view' %}">
                     {% csrf_token %}
                     {{ avt.as_p }}
-                    {% if login_error %}
-                        <p class="form-error">{{ login_error }}</p>
-                    {% endif %}
+
                     <button class="submit-button" type="submit">Войти</button>
                 </form>
 
                 <p class="register-hint">
                     Нет аккаунта?
-                    <button class="text-link switch-register" type="button">Зарегистрироваться</button>
+                    <button class="text-link switch-register" type="button">
+                        Зарегистрироваться
+                    </button>
                 </p>
             </section>
         </div>
 
-        <div class="modal-backdrop register-backdrop {% if register_modal_open or reg.errors %}open-on-load{% endif %}">
+        <div class="modal-backdrop register-backdrop {% if open_register_modal or reg.errors %}open-on-load{% endif %}">
             <section class="login-modal">
-                <button class="modal-close" type="button" title="Закрыть">&times;</button>
+                <button class="modal-close" type="button" title="Закрыть">×</button>
                 <h2 class="modal-title">Регистрация</h2>
 
-                <form class="login-form" method="POST" action="{% url 'register_view' %}">
+                <form class="login-form" method="post" action="{% url 'register_view' %}">
                     {% csrf_token %}
-                    {{ reg.as_p }}
-                    <button class="submit-button" type="submit">Зарегистрироваться</button>
+                    <p>
+                        {{ reg.name.label_tag }}
+                        {{ reg.name }}
+                    </p>
+                    {{ reg.name.errors }}
+
+                    <p>
+                        {{ reg.email.label_tag }}
+                        {{ reg.email }}
+                    </p>
+                    {{ reg.email.errors }}
+
+                    <p>
+                        {{ reg.password.label_tag }}
+                        {{ reg.password }}
+                    </p>
+                    {{ reg.password.errors }}
+
+                    <p>
+                        {{ reg.confirm_password.label_tag }}
+                        {{ reg.confirm_password }}
+                    </p>
+                    {{ reg.confirm_password.errors }}
+
+                    <div class="agreement-field">
+                        {{ reg.agreement }}
+                        {{ reg.agreement.label_tag }}
+                    </div>
+                    {{ reg.agreement.errors }}
+
+                    <button class="submit-button" type="submit">
+                        Зарегистрироваться
+                    </button>
                 </form>
 
                 <p class="register-hint">
@@ -118,6 +184,6 @@
     {% endif %}
 
     <script src="https://api-maps.yandex.ru/v3/?apikey=47021f60-16bd-4dc0-8b33-7d3216027fb2&amp;lang=ru_RU"></script>
-    <script src="{% static 'js/home.js' %}?v=checkin-8"></script>
+    <script src="{% static 'js/home.js' %}?v=checkin-9"></script>
 </body>
 </html>
