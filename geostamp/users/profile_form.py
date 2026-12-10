@@ -1,7 +1,5 @@
 from django import forms
 from django.contrib.auth.hashers import check_password, make_password
-from django.core.exceptions import ValidationError
-from django.contrib.auth.password_validation import validate_password
 
 
 class ProfileForm(forms.Form):
@@ -10,11 +8,8 @@ class ProfileForm(forms.Form):
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
     )
     new_password = forms.CharField(
-        label="Новый пароль",
-        strip=False,
-        widget=forms.PasswordInput(
-            attrs={"autocomplete": "new-password"}
-        ),
+        label="Новый пароль", min_length=8, max_length=30, strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
     confirm_password = forms.CharField(
         label="Повторите новый пароль", strip=False,
@@ -30,16 +25,6 @@ class ProfileForm(forms.Form):
         if not check_password(old_password, self.user.password):
             raise forms.ValidationError("Старый пароль введён неверно.")
         return old_password
-
-    def clean_new_password(self):
-        password = self.cleaned_data["new_password"]
-
-        try:
-            validate_password(password, user=self.user)
-        except ValidationError as error:
-            raise forms.ValidationError(error.messages)
-
-        return password
 
     def clean(self):
         data = super().clean()
@@ -57,7 +42,6 @@ class ProfileForm(forms.Form):
         if not updated:
             self.add_error(None, "Пароль уже изменился. Введите текущий пароль ещё раз.")
         return bool(updated)
-
 
 class AvatarUploadForm(forms.Form):
     avatar = forms.ImageField(

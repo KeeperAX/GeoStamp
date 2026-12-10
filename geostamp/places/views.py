@@ -222,5 +222,4 @@ def home_view(request):
         "reg": UserRegisterForm(),
         "visit_form": PlaceVisitForm(),
         "review_form": ReviewForm(),
-        'login_modal_open': request.GET.get('login') == '1',
     })
