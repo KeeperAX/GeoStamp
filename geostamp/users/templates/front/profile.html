@@ -1,5 +1,5 @@
-{% load static %}
 <!doctype html>
+{% load static %}
 <html lang="ru">
 <head>
     <meta charset="utf-8">
@@ -44,7 +44,7 @@
                             <p><svg class="icon" aria-hidden="true"><use href="#mail"/></svg> {{ user.email }}</p>
                         </div>
                     </div>
-                    <details class="editor" {% if password_form.errors %}open{% endif %}>
+                    <details class="editor" {% if password_form.errors or email_form.errors %}open{% endif %}>
                         <summary class="outline"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg> Редактировать</summary>
                         <form method="post"
                               action="{% url 'upload_avatar' %}"
@@ -70,10 +70,17 @@
                             <h3>Смена пароля</h3>
                             {{ password_form.non_field_errors }}
                             {% for field in password_form %}
-                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field.label_tag }}
                                 {{ field }}{{ field.errors }}
                             {% endfor %}
                             <button type="submit" class="confirm">Подтвердить</button>
+                        </form>
+                        <form method="post" class="password-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="change_email">
+                            <h3>Смена почты</h3>
+                            {{ email_form.as_p }}
+                            <button type="submit" class="confirm">Сохранить почту</button>
                         </form>
                     </details>
                     {% for message in messages %}

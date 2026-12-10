@@ -26,9 +26,25 @@ class UserRegisterForm(forms.ModelForm):                                    #С�
         widget=forms.PasswordInput,
         error_messages={"min_length": "Пароль должен содержать не менее 8 символов.",},
     )
+    confirm_password = forms.CharField(
+        label="Повторите пароль",
+        widget=forms.PasswordInput,
+    )
+
+    def clean(self):
+        data = super().clean()
+        password = data.get("password")
+        confirmation = data.get("confirm_password")
+
+        if password is not None and confirmation is not None:
+            if password != confirmation:
+                self.add_error("confirm_password", "Пароли не совпадают.")
+
+        return data
+
     class Meta:
         model = User
-        fields = 'name', 'email', 'password'
+        fields = ("name", "email", "password", "confirm_password", "agreement")
         labels = {
             'name': 'Ник',
             'email': 'Почта',

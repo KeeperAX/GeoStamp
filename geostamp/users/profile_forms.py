@@ -1,6 +1,35 @@
 from django import forms
 from django.contrib.auth.hashers import check_password, make_password
 
+from .models import User
+
+class ChangeEmailForm(forms.Form):
+    email = forms.EmailField(label="Новая почта", max_length=50)
+    current_password = forms.CharField(
+        label="Текущий пароль",
+        widget=forms.PasswordInput,
+        strip=False,
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+
+        if email == self.user.email:
+            raise forms.ValidationError("Этот адрес уже указан в профиле.")
+        if User.objects.filter(email=email).exists():
+            raise forms.ValidationError("Этот адрес уже используется.")
+
+        return email
+
+    def clean_current_password(self):
+        password = self.cleaned_data["current_password"]
+        if not check_password(password, self.user.password):
+            raise forms.ValidationError("Текущий пароль введён неверно.")
+        return password
 
 class ProfileForm(forms.Form):
     old_password = forms.CharField(
