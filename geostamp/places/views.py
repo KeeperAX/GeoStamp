@@ -9,6 +9,8 @@ from .services import create_review, create_place_visit, update_place_rating
 from django.contrib import messages
 from django.shortcuts import render, get_object_or_404, redirect
 from django.db import transaction
+from django.db.models import F, Window
+from django.db.models.functions import Rank
 from django.urls import reverse
 from .places_forms import PlaceVisitForm, ReviewForm
 from django.template.loader import render_to_string
@@ -217,9 +219,20 @@ def home_view(request):
         print("Коды заведений:", flush=True)
         for name, code in Place.objects.order_by("name").values_list("name", "secret_key"):
             print(f"{name}: {code}", flush=True)
+    leaders = (
+        User.objects.values("name", "points")
+        .annotate(
+            rank=Window(
+                expression=Rank(),
+                order_by=F("points").desc(),
+            )
+        )
+        .order_by("-points", "pk")[:100]
+    )
     return render(request, "home.html", {
         "avt": LoginForm(),
         "reg": UserRegisterForm(),
         "visit_form": PlaceVisitForm(),
         "review_form": ReviewForm(),
-    })
+        "leaders": leaders,
+    }
