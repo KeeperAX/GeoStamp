@@ -49,7 +49,7 @@ def register_view(request):
     })
 
 
-def logout_view(request):   # Функцияе для выхода из аккаунта
+def logout_view(request):   # Функция для выхода из аккаунта
     request.session.flush() # Полностью очищает данные текущей сессии
     return redirect('home') # Перенаправляет пользователя на главную страницу
 

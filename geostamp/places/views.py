@@ -19,7 +19,6 @@ def serialize_place(place):
         "id": place.id,
         "name": place.name,
         "address": place.address,
-        "street": place.street,
         "description": place.description,
         "rating": place.rating,
         "lat": place.latitude,
