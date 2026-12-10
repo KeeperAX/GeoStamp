@@ -1,5 +1,7 @@
 from django import forms
 from django.contrib.auth.hashers import check_password
+from django.core.exceptions import ValidationError
+from django.contrib.auth.password_validation import validate_password
 
 from .models import User
 
@@ -121,6 +123,32 @@ class ChangePasswordForm(forms.Form):
 
         if not check_password(password, self.user.password):
             raise forms.ValidationError("Неверный текущий пароль")
+
+        return password
+
+    def clean_new_password(self):
+        password = self.cleaned_data["new_password"]
+
+        try:
+            validate_password(password, user=self.user)
+        except ValidationError as error:
+            raise forms.ValidationError(error.messages)
+
+        return password
+
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+
+        candidate = User(
+            name=self.cleaned_data.get("name", ""),
+            email=self.cleaned_data.get("email", ""),
+        )
+
+        try:
+            validate_password(password, user=candidate)
+        except ValidationError as error:
+            raise forms.ValidationError(error.messages)
 
         return password
 

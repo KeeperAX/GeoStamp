@@ -16,16 +16,18 @@
 
 <body>
 
-<header class="top-bar">
-    <div class="logo">
+<header class="header">
+    <div class="header_logo">
         <img src="{% static 'images/logo.png' %}"
              alt="Логотип GeoStamp">
-        <h1>GeoStamp</h1>
+        <h1 class="header_title">GeoStamp</h1>
     </div>
 
-    <a class="top-bar-button" href="{% url 'home' %}">
-        На главную
-    </a>
+    <div class="header_buttons">
+        <a class="top-bar-button" href="{% url 'home' %}">
+            На главную
+        </a>
+    </div>
 </header>
 
 <main class="account-container">

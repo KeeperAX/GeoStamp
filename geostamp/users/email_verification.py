@@ -1,16 +1,15 @@
-
 from django.core import signing
 
-SALT = 'geostamp-email-verification'
+
+SALT = "geostamp-email-verification"
 TOKEN_MAX_AGE = 86400
 
 
 def create_verification_token(user):
     return signing.dumps(
         {
-            'user_id': user.id,
-            'email': user.email,
-            'password': user.password
+            "user_id": user.id,
+            "email": user.email,
         },
         salt=SALT,
     )

@@ -6,10 +6,10 @@ from django.urls import reverse
 from django.core import signing
 from django.http import HttpResponse
 from django.contrib import messages
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.utils.crypto import get_random_string
 
-from .models import User
+from .models import User, PendingEmailChange
 from .register_forms import (
     UserRegisterForm,
     LoginForm,
@@ -47,7 +47,6 @@ def verify_email(request, token):
     user = User.objects.filter(
         id=data.get("user_id"),
         email=data.get("email"),
-        password=data.get("password"),
     ).first()
 
     if user is None:
@@ -64,7 +63,10 @@ def verify_email(request, token):
         request.session["user_id"] = user.id
         request.session["user_name"] = user.name
         request.session.pop("pending_email", None)
-
+        messages.success(
+            request,
+            "Электронная почта успешно подтверждена!"
+        )
         return redirect("home")
 
     return render(request, "front/style/verify_email.html")
@@ -129,6 +131,13 @@ def register_view(request):
                 print("Ссылка подтверждения:", url, flush=True)
 
             request.session["pending_email"] = user.email
+
+            messages.success(
+                request,
+                "Регистрация прошла успешно! "
+                "Для входа в аккаунт подтвердите электронную почту."
+            )
+
             return redirect("home")
     else:
         form = UserRegisterForm()
@@ -145,6 +154,7 @@ def logout_view(request):
     return redirect("home")
 
 
+
 def account_view(request):
     user = User.objects.filter(
         id=request.session.get("user_id"),
@@ -158,6 +168,8 @@ def account_view(request):
     password_form = ChangePasswordForm(user=user, prefix="password")
 
     if request.method == "POST":
+
+        # Изменение электронной почты
         if "change_email" in request.POST:
             email_form = ChangeEmailForm(
                 request.POST,
@@ -168,11 +180,25 @@ def account_view(request):
             if email_form.is_valid():
                 new_email = email_form.cleaned_data["new_email"]
 
+                # Создаём уникальный одноразовый идентификатор
+                nonce = get_random_string(32)
+
+                # Сохраняем запрос в базе.
+                # Если запрос уже существует, обновляем его.
+                PendingEmailChange.objects.update_or_create(
+                    user=user,
+                    defaults={
+                        "email": new_email,
+                        "nonce": nonce,
+                    },
+                )
+
+                # Создаём подписанный токен
                 token = signing.dumps(
                     {
                         "user_id": user.id,
                         "email": new_email,
-                        "nonce": get_random_string(32),
+                        "nonce": nonce,
                     },
                     salt="change-email",
                 )
@@ -196,13 +222,14 @@ def account_view(request):
                         flush=True,
                     )
 
-                request.session["email_change_token"] = token
                 messages.success(
                     request,
-                    "Подтвердите новую электронную почту",
+                    "На новую почту отправлена ссылка подтверждения.",
                 )
+
                 return redirect("account")
 
+        # Изменение пароля
         elif "change_password" in request.POST:
             password_form = ChangePasswordForm(
                 request.POST,
@@ -214,12 +241,16 @@ def account_view(request):
                 user.password = make_password(
                     password_form.cleaned_data["new_password"]
                 )
+
                 user.save(update_fields=["password"])
 
                 request.session.cycle_key()
-                request.session.pop("email_change_token", None)
 
-                messages.success(request, "Пароль успешно изменён")
+                messages.success(
+                    request,
+                    "Пароль успешно изменён",
+                )
+
                 return redirect("account")
 
     return render(
@@ -233,10 +264,10 @@ def account_view(request):
     )
 
 
-def confirm_email_change(request, token):
-    if request.session.get("email_change_token") != token:
-        return HttpResponse("Недействительная ссылка.")
 
+
+def confirm_email_change(request, token):
+    # Проверяем подпись и срок действия токена
     try:
         data = signing.loads(
             token,
@@ -248,37 +279,88 @@ def confirm_email_change(request, token):
     except signing.BadSignature:
         return HttpResponse("Недействительная ссылка.")
 
-    user = User.objects.filter(
-        id=request.session.get("user_id"),
-        email_confirmed=True,
-    ).first()
+    user_id = data.get("user_id")
+    new_email = data.get("email")
+    nonce = data.get("nonce")
 
-    if user is None or user.id != data.get("user_id"):
-        return HttpResponse("Необходимо войти в аккаунт.")
+    if not user_id or not new_email or not nonce:
+        return HttpResponse("Недействительная ссылка.")
 
+    # Проверяем, существует ли актуальный запрос
+    pending_exists = PendingEmailChange.objects.filter(
+        user_id=user_id,
+        email=new_email,
+        nonce=nonce,
+    ).exists()
+
+    if not pending_exists:
+        return HttpResponse(
+            "Запрос на изменение почты не найден или уже использован."
+        )
+
+    # Пользователь подтверждает изменение
     if request.method == "POST":
-        new_email = data.get("email")
-
-        if not new_email:
-            return HttpResponse("Недействительная ссылка.")
-
-        if (
-            User.objects
-            .filter(email__iexact=new_email)
-            .exclude(id=user.id)
-            .exists()
-        ):
-            return HttpResponse("Почта уже используется.")
-
-        user.email = new_email
 
         try:
-            user.save(update_fields=["email"])
+            with transaction.atomic():
+
+                # Блокируем запрос на время выполнения операции
+                pending = (
+                    PendingEmailChange.objects
+                    .select_for_update()
+                    .get(
+                        user_id=user_id,
+                        email=new_email,
+                        nonce=nonce,
+                    )
+                )
+
+                user = User.objects.select_for_update().get(
+                    pk=user_id,
+                    email_confirmed=True,
+                )
+
+                # Проверяем, не занята ли новая почта
+                if (
+                    User.objects
+                    .filter(email__iexact=new_email)
+                    .exclude(pk=user.pk)
+                    .exists()
+                ):
+                    return HttpResponse("Почта уже используется.")
+
+                # Меняем почту
+                user.email = new_email
+                user.save(update_fields=["email"])
+
+                # Удаляем использованный запрос
+                pending.delete()
+
+        except (
+            PendingEmailChange.DoesNotExist,
+            User.DoesNotExist,
+        ):
+            return HttpResponse(
+                "Запрос на изменение почты недействителен."
+            )
+
         except IntegrityError:
             return HttpResponse("Почта уже используется.")
 
-        request.session.pop("email_change_token", None)
-        messages.success(request, "Почта успешно изменена")
-        return redirect("account")
+        # Если подтверждение произошло в своём аккаунте
+        if request.session.get("user_id") == user.pk:
+            messages.success(
+                request,
+                "Электронная почта успешно изменена.",
+            )
+            return redirect("account")
 
-    return render(request, "front/style/verify_email.html")
+        return HttpResponse(
+            "Электронная почта успешно изменена. "
+            "Теперь можно войти в GeoStamp с новым адресом."
+        )
+
+    return render(
+        request,
+        "front/style/verify_email.html",
+    )

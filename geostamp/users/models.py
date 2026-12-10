@@ -20,9 +20,14 @@ class User(models.Model):
     def __str__(self):
         return f"{self.name} ({self.email})"
 
-# Временная заглушка, Тём, потом заменишь на свою
 class PendingEmailChange(models.Model):
     id = models.AutoField(primary_key=True)
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="pending_email_change"
+    )
 
     email = models.EmailField(max_length=50)
 
@@ -35,8 +40,5 @@ class PendingEmailChange(models.Model):
         auto_now_add=True
     )
 
-    user = models.OneToOneField(
-        User,
-        on_delete=models.CASCADE,
-        related_name="pending_email_change"
-    )
+    def __str__(self):
+        return f"{self.user.email} → {self.email}"
