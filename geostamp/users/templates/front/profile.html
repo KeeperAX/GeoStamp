@@ -27,19 +27,58 @@
                 <div class="profile_sidebar">
                     <section class="profile_card">
                         <div class="profile_info">
-                            {% if user.avatar %}
-                                <img class="profile_avatar"/>
-                            {% else %}
-                                <img class="profile_avatar"/>
-                            {% endif %}
-                            <div class="profile_user_data">
-                                <h3 class="profile_username">{{ user.name }}</h3>
-                                <p class="profile_email">{{ user.email }}</p>
+                                {% if user.avatar %}
+                                    <img class="profile_avatar" src="{{ user.avatar.url }}" alt="Фото профиля">
+                                {% else %}
+                                    <img class="profile_avatar" src="{% static 'images/logo_new.webp' %}" alt="Логотип GeoStamp">
+                                {% endif %}
+
+                                <div class="profile_user_data">
+                                    <h3 class="profile_username">{{ user.name }}</h3>
+                                    <p class="profile_email">{{ user.email }}</p>
+                                </div>
+
+                                <button class="profile_edit_button" type="button"
+                                        aria-controls="profile-editor"
+                                        aria-expanded="{% if password_form.errors or email_form.errors %}true{% else %}false{% endif %}">
+                                    Редактировать
+                                </button>
                             </div>
-                            <button class="profile_edit_button" type="button">
-                                Редактировать
-                            </button>
-                        </div>
+
+                            <div id="profile-editor" {% if not password_form.errors and not email_form.errors %}hidden{% endif %}>
+                                <form method="post" action="{% url 'upload_avatar' %}" enctype="multipart/form-data">
+                                    {% csrf_token %}
+                                    <h3>Фото профиля</h3>
+                                    <p>
+                                        <label for="profile-avatar-file">Выбери новое фото</label>
+                                        <input id="profile-avatar-file" type="file" name="avatar"
+                                               accept="image/jpeg,image/png,image/webp" required>
+                                    </p>
+                                    <button type="submit" class="profile_edit_button">Сохранить фото</button>
+                                </form>
+
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <h3>Смена почты</h3>
+                                    <input type="hidden" name="action" value="change_email">
+                                    {{ email_form.as_p }}
+                                    <button type="submit" class="profile_edit_button">Сохранить почту</button>
+                                </form>
+
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <h3>Смена пароля</h3>
+                                    {{ password_form.as_p }}
+                                    <button type="submit" class="profile_edit_button">Сохранить пароль</button>
+                                </form>
+                            </div>
+
+                            {% for message in messages %}
+                                <p role="status">{{ message }}</p>
+                            {% endfor %}
+                            {% if password_changed %}
+                                <p role="status">Пароль изменён.</p>
+                            {% endif %}
                         <div class="profile_stats">
                             <div class="profile_stat">
                                 <img class="profile_stat_icon" src="{% static 'images/points_icon.webp' %}" alt="Иконка баллов" />

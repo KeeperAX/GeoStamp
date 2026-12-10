@@ -235,4 +235,4 @@ def home_view(request):
         "visit_form": PlaceVisitForm(),
         "review_form": ReviewForm(),
         "leaders": leaders,
-    }
+    })

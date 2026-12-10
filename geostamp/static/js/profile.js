@@ -2,7 +2,15 @@
 document.addEventListener("DOMContentLoaded", () => {
 
     // 1. Кнопки навигации
+    const editButton = document.querySelector('[aria-controls="profile-editor"]');
+    const profileEditor = document.getElementById("profile-editor");
 
+    if (editButton && profileEditor) {
+        editButton.addEventListener("click", () => {
+            profileEditor.hidden = !profileEditor.hidden;
+            editButton.setAttribute("aria-expanded", String(!profileEditor.hidden));
+        });
+    }
     const profileButton = document.querySelector(".profile_button");
     const loginButton = document.querySelector(".login_button");
 
