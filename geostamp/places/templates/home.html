@@ -19,7 +19,10 @@
         <nav class="header_buttons">
             {% if request.session.user_id %}
                 <a class="top-bar-button" href="{% url 'profile_view' %}">Профиль</a>
-                <a class="top-bar-button" href="{% url 'logout_view' %}">Выйти</a>
+                <form method="post" action="{% url 'logout_view' %}">
+                    {% csrf_token %}
+                    <button class="top-bar-button" type="submit">Выйти</button>
+                </form>
             {% else %}
                 <button class="top-bar-button open-login" type="button">Войти</button>
             {% endif %}

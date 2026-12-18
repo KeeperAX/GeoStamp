@@ -1,9 +1,13 @@
 from django.contrib import admin
 from .models import Place, Visit, Review, PlacePhoto
+from .services import update_place_rating
+
+
+
 
 class PlacePhotoInline(admin.TabularInline): # табличное представление
     model = PlacePhoto
-    extra = 1 # доп. пустые строки
+    extra = 1                               # доп. пустые строки
     fields = ('image', 'description', 'order')
 
 @admin.register(Place)
@@ -29,6 +33,17 @@ class VisitAdmin(admin.ModelAdmin):
 class ReviewAdmin(admin.ModelAdmin):
     list_display = ('id', 'user_name', 'place', 'rating', 'created_at')
     readonly_fields = ('user', 'place', 'rating', 'text', 'created_at')
+
+    def delete_model(self, request, obj):
+        place = obj.place                                                       # Запоминаем заведение до удаления
+        super().delete_model(request, obj)                                      # Удаляем отзыв штатным способом
+        update_place_rating(place)                                              # Считаем среднее по оставшимся
+
+    def delete_queryset(self, request, queryset):
+        place_ids = set(queryset.values_list("place_id", flat=True))
+        super().delete_queryset(request, queryset)                              # Удаляем выбранные отзывы
+        for place in Place.objects.filter(pk__in=place_ids):
+            update_place_rating(place)                                          # Один пересчёт на заведение
 
     @admin.display(description='Пользователь')
     def user_name(self, obj):

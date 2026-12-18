@@ -1,10 +1,9 @@
 from django.shortcuts import render, redirect
 from .register_forms import UserRegisterForm, LoginForm
 from .models import User
-
-from django.shortcuts import render, redirect, get_object_or_404
-from places.models import Visit
+from django.shortcuts import render, redirect
 from django.contrib.auth.hashers import check_password, make_password
+from django.views.decorators.http import require_POST
 
 def login_view(request):                                                #Функция для обработки входа пользователя
     if request.method == 'POST':                                        #Проверяет, была ли отправлена форма (метод POST)
@@ -49,7 +48,8 @@ def register_view(request):
     })
 
 
-def logout_view(request):   # Функция для выхода из аккаунта
-    request.session.flush() # Полностью очищает данные текущей сессии
-    return redirect('home') # Перенаправляет пользователя на главную страницу
+@require_POST
+def logout_view(request):
+    request.session.flush()  # Очищает сессию пользователя
+    return redirect('home')  # Возвращает на главную
 

@@ -102,45 +102,57 @@ def place_detail_api(request, pk):
     return JsonResponse(data)  # Возвращаем всю собранную информацию в виде JSON
 
 #Представление для подтверждения посещения (чекин по 8-значному коду)
-@require_POST
-def checkin_place_api(request, pk):
-    user_id = request.session.get('user_id')
-    if not user_id:
-        return JsonResponse({'error': 'Войдите в аккаунт для подтверждения посещения.'}, status=403)
+# @require_POST
+# def checkin_place_api(request, pk):
+#     user_id = request.session.get('user_id')
+#     if not user_id:
+#         return JsonResponse({'error': 'Войдите в аккаунт для подтверждения посещения.'}, status=403)
+#
+#     user = get_object_or_404(User, pk=user_id)
+#     place = get_object_or_404(Place, pk=pk)
+#
+#     try:
+#         body = json.loads(request.body)
+#         if not isinstance(body, dict):
+#             return JsonResponse({'error': 'Неверный формат запроса.'},status=400)
+#         _, stamp_created = create_place_visit(place=place,user=user, secret_key=body.get('secret_key', ''))
+#         return JsonResponse({'status': 'ok', 'message': 'Теперь вы можете оставить отзыв.', 'stamp_awarded': stamp_created}, status=201)
+#     except ValidationError as e:
+#         msg = e.messages[0] if hasattr(e, 'messages') else str(e)
+#         return JsonResponse({'error': msg}, status=400)
 
-    user = get_object_or_404(User, pk=user_id)
-    place = get_object_or_404(Place, pk=pk)
-
-    try:
-        body = json.loads(request.body)
-        if not isinstance(body, dict):
-            return JsonResponse({'error': 'Неверный формат запроса.'},status=400)
-        _, stamp_created = create_place_visit(place=place,user=user, secret_key=body.get('secret_key', ''))
-        return JsonResponse({'status': 'ok', 'message': 'Теперь вы можете оставить отзыв.', 'stamp_awarded': stamp_created}, status=201)
-    except ValidationError as e:
-        msg = e.messages[0] if hasattr(e, 'messages') else str(e)
-        return JsonResponse({'error': msg}, status=400)
-
-@require_POST
-def add_review_api(request, pk):
-    user_id = request.session.get('user_id')
-    if not user_id:
-        return JsonResponse({'error': 'Войдите в аккаунт, чтобы оставить отзыв.'}, status=403)
-
-    user = get_object_or_404(User, pk=user_id)
-    place = get_object_or_404(Place, pk=pk)
-
-    try:
-        body = json.loads(request.body)
-        rating = int(body.get('rating', 0))
-        text = body.get('text', '').strip()
-        create_review(user=user, place=place, rating=rating, text=text)
-        return JsonResponse({'status': 'ok', 'rating': place.rating}, status=201)
-    except (ValueError, TypeError):
-        return JsonResponse({'error': 'Укажите корректную оценку от 1 до 5.'}, status=400)
-    except ValidationError as e:
-        msg = e.messages[0] if hasattr(e, 'messages') else str(e)
-        return JsonResponse({'error': msg}, status=400)
+# @require_POST
+# def add_review_api(request, pk):
+#     user_id = request.session.get('user_id')
+#     if not user_id:
+#         return JsonResponse({'error': 'Войдите в аккаунт, чтобы оставить отзыв.'}, status=403)
+#
+#     user = get_object_or_404(User, pk=user_id)
+#     place = get_object_or_404(Place, pk=pk)
+#
+#     try:
+#         body = json.loads(request.body)  # Читаем JSON
+#     except (json.JSONDecodeError, UnicodeDecodeError):
+#         return JsonResponse({'error': 'Не удалось прочитать JSON.'}, status=400)
+#
+#     if not isinstance(body, dict):  # Ожидаем объект с полями
+#         return JsonResponse({'error': 'Ожидался JSON-объект.'}, status=400)
+#
+#     rating = body.get('rating')  # Оценка обязательна
+#     text = body.get('text', '')  # Текст можно не передавать
+#
+#     if type(rating) is not int or not 1 <= rating <= 5:
+#         return JsonResponse({'error': 'Оценка должна быть целым числом от 1 до 5.'}, status=400)
+#
+#     if not isinstance(text, str):  # Только теперь можно вызвать strip()
+#         return JsonResponse({'error': 'Текст отзыва не соответсвует формату.'}, status=400)
+#
+#     try:
+#         create_review(user=user, place=place, rating=rating, text=text.strip())
+#     except ValidationError as error:
+#         return JsonResponse({'error': error.messages[0]}, status=400)
+#
+#     return JsonResponse({'status': 'ok', 'rating': place.rating}, status=201)
 
 @require_POST
 def checkin_place_form(request, pk):
