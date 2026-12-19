@@ -4,7 +4,7 @@ from places.models import Review
 from .models import Achievement, UserAchievement, UserStamp
 
 
-def award_stamp_achievements(user):
+def award_stamp_achievements(user):                       # Выдаёт достижения за количество штампов
     stamp_count = UserStamp.objects.filter(user=user).count()
 
     achievements = Achievement.objects.filter(
@@ -18,17 +18,17 @@ def award_stamp_achievements(user):
             user=user,
             achievement=achievement,
         )
-        if created:
+        if created:                                       # Начисляем баллы только при первой выдаче достижения
             User.objects.filter(pk=user.pk).update(
                 points=F("points") + achievement.reward_points
             )
 
-def give_stamp(user, place):
+def give_stamp(user, place):                              # Выдаёт штамп за заведение и сообщает, новый он или уже был
     stamp, created = UserStamp.objects.get_or_create(user=user, place=place)
     return stamp, created
 
 
-def award_review_achievements(user):
+def award_review_achievements(user):                      # Выдаёт достижения за количество отзывов
     review_count = Review.objects.filter(user=user).count()
 
     achievements = Achievement.objects.filter(
@@ -43,7 +43,7 @@ def award_review_achievements(user):
             achievement=achievement,
         )
 
-        if created:
+        if created:                                       # Повторная проверка не начисляет баллы за уже выданное достижение
             User.objects.filter(pk=user.pk).update(
                 points=F("points") + achievement.reward_points
             )

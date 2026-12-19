@@ -1,15 +1,11 @@
 from django.shortcuts import get_object_or_404, redirect, render
-
 from .models import User
-from .profile_forms import ProfileForm, AvatarUploadForm
-
 from django.contrib import messages
 from django.views.decorators.http import require_POST
-
 from django.db import IntegrityError
 from .profile_forms import AvatarUploadForm, ChangeEmailForm, ProfileForm
 
-def profile_view(request):
+def profile_view(request):                          # Показывает профиль и обрабатывает смену почты или пароля
     user_id = request.session.get("user_id")
     if not user_id:
         return redirect("login_view")
@@ -27,7 +23,7 @@ def profile_view(request):
             updated = User.objects.filter(
                 pk=user.pk,
                 email=user.email,
-                password=user.password,
+                password=user.password,             # Не меняем почту, если пароль уже сменился после проверки
             ).update(
                 email=email_form.cleaned_data["email"],
                 email_confirmed=False,
@@ -42,7 +38,7 @@ def profile_view(request):
             email_form.add_error(None, "Данные профиля изменились. Попробуй ещё раз.")
 
     if password_form.is_bound and password_form.is_valid() and password_form.save():
-        request.session.cycle_key()
+        request.session.cycle_key()                 # Обновляем ключ сессии, не разлогинивая пользователя
         request.session["profile_password_changed"] = True
         return redirect("profile_view")
     stamps = list(
@@ -68,7 +64,7 @@ def profile_view(request):
 
 
 @require_POST
-def upload_avatar_view(request):
+def upload_avatar_view(request):                    # Проверяет и сохраняет новый аватар текущего пользователя
     user_id = request.session.get("user_id")
 
     if not user_id:
@@ -82,9 +78,9 @@ def upload_avatar_view(request):
         user.avatar = form.cleaned_data["avatar"]
         user.save(update_fields=["avatar"])
 
-        messages.success(request,"Фото профиля успешно обновлено!")
+        messages.success(request,"Фото профиля успешно обновлено.")
     else:
-        messages.error(request,"Не удалось загрузить фото. "
+        messages.error(request,"Не удалось загрузить фото."
         "Проверь формат и размер изображения.")
 
     return redirect("profile_view")

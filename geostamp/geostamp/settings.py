@@ -39,10 +39,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    'users',
-    'places',
-    'achievements'
-
+    'users.apps.UsersConfig',
+    'places.apps.PlacesConfig',
+    'achievements.apps.AchievementsConfig',
 ]
 
 MIDDLEWARE = [

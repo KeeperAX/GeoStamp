@@ -1,10 +1,10 @@
 from django import forms
 
 
-class PlaceVisitForm(forms.Form):
+class PlaceVisitForm(forms.Form):                         # Проверяет формат кода, а сервис сверяет сам код
     secret_key = forms.RegexField(
         label="Код заведения",
-        regex=r"\A[0-9]{8}\Z",
+        regex=r"\A[0-9]{8}\Z",                            # Проверяем код как строку, чтобы сохранить нули в начале
         error_messages={
             "required": "Введите код заведения.",
             "invalid": "Код должен состоять из восьми цифр.",
@@ -16,11 +16,11 @@ class PlaceVisitForm(forms.Form):
             "pattern": "[0-9]{8}",
         }),
     )
-class ReviewForm(forms.Form):
+class ReviewForm(forms.Form):                             # Проверяет оценку и текст, а право на отзыв проверяет сервис
     rating = forms.TypedChoiceField(
         label="Ваша оценка",
         choices=[(value, str(value)) for value in range(1, 6)],
-        coerce=int,
+        coerce=int,                                       # Форма получает строку из браузера, а сервису передаёт число
         widget=forms.RadioSelect,
         error_messages={
             "required": "Выберите оценку от 1 до 5.",
@@ -30,7 +30,7 @@ class ReviewForm(forms.Form):
     text = forms.CharField(
         label="Ваш отзыв",
         max_length=1000,
-        required=False,
+        required=False,                                   # Отзыв можно оставить без текста
         widget=forms.Textarea(attrs={
             "rows": 3,
             "placeholder": "Что вам понравилось в заведении?",
