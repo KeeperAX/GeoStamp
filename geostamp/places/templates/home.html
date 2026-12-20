@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GeoStamp — карта города</title>
     <link rel="stylesheet" href="{% static 'fonts.css' %}">
-    <link rel="stylesheet" href="{% static 'home.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'home.css' %}?v=10">
     <link rel="icon" href="{% static 'images/favicon.webp' %}">
 </head>
 <body class="page">
@@ -18,19 +18,19 @@
 
         <nav class="header_buttons">
             {% if request.session.user_id %}
-                <a class="top-bar-button" href="{% url 'profile_view' %}">Профиль</a>
+                <a class="top_bar_button" href="{% url 'profile_view' %}">Профиль</a>
                 <form method="post" action="{% url 'logout_view' %}">
                     {% csrf_token %}
-                    <button class="top-bar-button" type="submit">Выйти</button>
+                    <button class="top_bar_button" type="submit">Выйти</button>
                 </form>
             {% else %}
-                <button class="top-bar-button open-login" type="button">Войти</button>
+                <button class="top_bar_button open_login" type="button">Войти</button>
             {% endif %}
         </nav>
     </header>
 
     {% if messages %}
-        <div class="visit-message">
+        <div class="visit_message">
             {% for message in messages %}
                 <p>{{ message }}</p>
             {% endfor %}
@@ -39,18 +39,18 @@
 
     <section class="map"></section>
 
-    <button class="leaderboard-open-button" type="button">
+    <button class="leaderboard_open_button" type="button">
         Рейтинг
     </button>
 
-    <aside class="leaderboard-panel"> 
-        <button class="leaderboard-panel-close" type="button">
+    <aside class="leaderboard_panel"> 
+        <button class="leaderboard_panel_close" type="button">
             ×
         </button>
-        <div class="leaderboard-panel-content">    
-            <h2 class="leaderboard-title">Топ-10 пользователей</h2>
-            <div class="leaderboard-table-wrapper">
-                <table class="leaderboard-table">    
+        <div class="leaderboard_panel_content">    
+            <h2 class="leaderboard_title">Топ-10 пользователей</h2>
+            <div class="leaderboard_table_wrapper">
+                <table class="leaderboard_table">    
                     <thead>
                         <tr>
                             <th>Место</th>
@@ -67,7 +67,7 @@
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="3" class="leaderboard-empty">
+                                <td colspan="3" class="leaderboard_empty">
                                     В рейтинге пока нет пользователей.
                                 </td>
                             </tr>
@@ -78,70 +78,77 @@
         </div>   
     </aside>
 
-    <aside class="place-panel">
-        <button class="place-panel-close" type="button">×</button>
+    <aside class="place_panel">
+        <button class="place_panel_close" type="button">×</button>
 
-        <div class="place-panel-content">
-            <h2 class="place-title"></h2>
+        <div class="place_panel_content">
+            <h2 class="place_title"></h2>
 
-            <div class="place-photos"></div>
+            <div class="place_gallery" role="group" aria-label="Фотографии места" hidden>
+                <div class="place_photos"></div>
+                <div class="place_photo_controls" hidden>
+                    <button class="place_photo_prev" type="button" aria-label="Предыдущее фото">‹</button>
+                    <span class="place_photo_count" aria-live="polite"></span>
+                    <button class="place_photo_next" type="button" aria-label="Следующее фото">›</button>
+                </div>
+            </div>
 
-            <p class="place-description"></p>
-            <p class="place-address"></p>
-            <p class="place-rating"></p>
+            <p class="place_description"></p>
+            <p class="place_address"></p>
+            <p class="place_rating"></p>
 
-            <h3 class="place-stamp-title">Штамп заведения</h3>
-            <img class="place-stamp" alt="Штамп заведения" hidden>
+            <h3 class="place_stamp_title">Штамп заведения</h3>
+            <img class="place_stamp" alt="Штамп заведения" hidden>
 
             {% if request.session.user_id %}
-                <form class="checkin-form" method="post" hidden>
+                <form class="checkin_form" method="post" hidden>
                     {% csrf_token %}
 
                     {{ visit_form.secret_key.label_tag }}
                     {{ visit_form.secret_key }}
 
-                    <button class="submit-button" type="submit">
+                    <button class="submit_button" type="submit">
                         Подтвердить посещение
                     </button>
                 </form>
             {% else %}
-                <button class="submit-button checkin-login" type="button">
+                <button class="submit_button checkin_login" type="button">
                     Войти для подтверждения посещения
                 </button>
             {% endif %}
 
-            <div class="place-reviews"></div>
+            <div class="place_reviews"></div>
         </div>
     </aside>
 
     {% if not request.session.user_id %}
-        <div class="modal-backdrop login-backdrop {% if open_login_modal or avt.errors %}open-on-load{% endif %}">
-            <section class="login-modal">
-                <button class="modal-close" type="button" title="Закрыть">×</button>
-                <h2 class="modal-title">Авторизация</h2>
+        <div class="modal_backdrop login_backdrop {% if open_login_modal or avt.errors %}open_on_load{% endif %}">
+            <section class="login_modal">
+                <button class="modal_close" type="button" title="Закрыть">×</button>
+                <h2 class="modal_title">Авторизация</h2>
 
-                <form class="login-form" method="post" action="{% url 'login_view' %}">
+                <form class="login_form" method="post" action="{% url 'login_view' %}">
                     {% csrf_token %}
                     {{ avt.as_p }}
 
-                    <button class="submit-button" type="submit">Войти</button>
+                    <button class="submit_button" type="submit">Войти</button>
                 </form>
 
-                <p class="register-hint">
+                <p class="register_hint">
                     Нет аккаунта?
-                    <button class="text-link switch-register" type="button">
+                    <button class="text_link switch_register" type="button">
                         Зарегистрироваться
                     </button>
                 </p>
             </section>
         </div>
 
-        <div class="modal-backdrop register-backdrop {% if open_register_modal or reg.errors %}open-on-load{% endif %}">
-            <section class="login-modal">
-                <button class="modal-close" type="button" title="Закрыть">×</button>
-                <h2 class="modal-title">Регистрация</h2>
+        <div class="modal_backdrop register_backdrop {% if open_register_modal or reg.errors %}open_on_load{% endif %}">
+            <section class="login_modal">
+                <button class="modal_close" type="button" title="Закрыть">×</button>
+                <h2 class="modal_title">Регистрация</h2>
 
-                <form class="login-form" method="post" action="{% url 'register_view' %}">
+                <form class="login_form" method="post" action="{% url 'register_view' %}">
                     {% csrf_token %}
                     <p>
                         {{ reg.name.label_tag }}
@@ -167,26 +174,27 @@
                     </p>
                     {{ reg.confirm_password.errors }}
 
-                    <div class="agreement-field">
+                    <div class="agreement_field">
                         {{ reg.agreement }}
                         {{ reg.agreement.label_tag }}
                     </div>
                     {{ reg.agreement.errors }}
 
-                    <button class="submit-button" type="submit">
+                    <button class="submit_button" type="submit">
                         Зарегистрироваться
                     </button>
                 </form>
 
-                <p class="register-hint">
+                <p class="register_hint">
                     Уже есть аккаунт?
-                    <button class="text-link switch-login" type="button">Войти</button>
+                    <button class="text_link switch_login" type="button">Войти</button>
                 </p>
             </section>
         </div>
     {% endif %}
 
     <script src="https://api-maps.yandex.ru/v3/?apikey=47021f60-16bd-4dc0-8b33-7d3216027fb2&amp;lang=ru_RU"></script>
-    <script src="{% static 'js/home.js' %}?v=checkin-9"></script>
+    <script src="{% static 'js/home.js' %}?v=10"></script>
 </body>
 </html>
+

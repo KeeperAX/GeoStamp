@@ -6,8 +6,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Профиль GeoStamp</title>
         <link rel="stylesheet" href="{% static 'fonts.css' %}" />
-        <link rel="stylesheet" href="{% static 'profile.css' %}" />
-        <script src="{% static 'js/profile.js' %}" defer></script>
+        <link rel="stylesheet" href="{% static 'profile.css' %}?v=3" />
+        <script src="{% static 'js/profile.js' %}?v=3" defer></script>
     </head>
     <body>
         <header class="header">
@@ -27,58 +27,23 @@
                 <div class="profile_sidebar">
                     <section class="profile_card">
                         <div class="profile_info">
-                                {% if user.avatar %}
-                                    <img class="profile_avatar" src="{{ user.avatar.url }}" alt="Фото профиля">
-                                {% else %}
-                                    <img class="profile_avatar" src="{% static 'images/logo_new.webp' %}" alt="Логотип GeoStamp">
-                                {% endif %}
-
-                                <div class="profile_user_data">
-                                    <h3 class="profile_username">{{ user.name }}</h3>
-                                    <p class="profile_email">{{ user.email }}</p>
-                                </div>
-
-                                <button class="profile_edit_button" type="button"
-                                        aria-controls="profile-editor"
-                                        aria-expanded="{% if password_form.errors or email_form.errors %}true{% else %}false{% endif %}">
-                                    Редактировать
-                                </button>
-                            </div>
-
-                            <div id="profile-editor" {% if not password_form.errors and not email_form.errors %}hidden{% endif %}>
-                                <form method="post" action="{% url 'upload_avatar' %}" enctype="multipart/form-data">
-                                    {% csrf_token %}
-                                    <h3>Фото профиля</h3>
-                                    <p>
-                                        <label for="profile-avatar-file">Выбери новое фото</label>
-                                        <input id="profile-avatar-file" type="file" name="avatar"
-                                               accept="image/jpeg,image/png,image/webp" required>
-                                    </p>
-                                    <button type="submit" class="profile_edit_button">Сохранить фото</button>
-                                </form>
-
-                                <form method="post">
-                                    {% csrf_token %}
-                                    <h3>Смена почты</h3>
-                                    <input type="hidden" name="action" value="change_email">
-                                    {{ email_form.as_p }}
-                                    <button type="submit" class="profile_edit_button">Сохранить почту</button>
-                                </form>
-
-                                <form method="post">
-                                    {% csrf_token %}
-                                    <h3>Смена пароля</h3>
-                                    {{ password_form.as_p }}
-                                    <button type="submit" class="profile_edit_button">Сохранить пароль</button>
-                                </form>
-                            </div>
-
-                            {% for message in messages %}
-                                <p role="status">{{ message }}</p>
-                            {% endfor %}
-                            {% if password_changed %}
-                                <p role="status">Пароль изменён.</p>
+                            {% if user.avatar %}
+                                <img class="profile_avatar" src="{{ user.avatar.url }}" alt="Фото профиля" />
+                            {% else %}
+                                <img class="profile_avatar" src="{% static 'images/logo_new.webp' %}" alt="Логотип GeoStamp" />
                             {% endif %}
+                            <div class="profile_user_data">
+                                <h3 class="profile_username">{{ user.name }}</h3>
+                                <p class="profile_email">{{ user.email }}</p>
+                            </div>
+                            <button class="profile_edit_button" type="button"
+                                    aria-haspopup="dialog" commandfor="profile_edit_modal" command="show-modal">
+                                Редактировать
+                            </button>
+                        </div>
+                        {% for message in messages %}
+                            <p class="profile_message {{ message.tags }}" role="status">{{ message }}</p>
+                        {% endfor %}
                         <div class="profile_stats">
                             <div class="profile_stat">
                                 <img class="profile_stat_icon" src="{% static 'images/points_icon.webp' %}" alt="Иконка баллов" />
@@ -156,7 +121,7 @@
 
                     <div class="notebook_pages notebook_lined">
                         {% for stamp in stamps %}
-                            <button class="notebook_stamp" type="button" id="stamp-{{ stamp.place_id }}">
+                            <button class="notebook_stamp" type="button" data-place="{{ stamp.place_id }}">
                                 {% if stamp.place.stamp_image %}
                                     <img class="stamp_image" src="{{ stamp.place.stamp_image.url }}" alt="Штамп {{ stamp.place.name }}" />
                                 {% else %}
@@ -175,5 +140,38 @@
                 </section>
             </div>
         </main>
+        <dialog id="profile_edit_modal" class="profile_edit_modal" aria-labelledby="profile_settings_title">
+            <button type="button" class="profile_edit_close" commandfor="profile_edit_modal" command="close" aria-label="Закрыть">×</button>
+            <h2 id="profile_settings_title">Редактирование профиля</h2>
+            <details class="profile_edit_section" name="profile_settings" {% if not email_form.errors and not password_form.errors %}open{% endif %}>
+                <summary>Фото профиля</summary>
+                <form class="profile_edit_form" method="post" action="{% url 'upload_avatar' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <p>
+                        <label for="profile_avatar_file">Выбери новое фото</label>
+                        <input id="profile_avatar_file" type="file" name="avatar"
+                               accept="image/jpeg,image/png,image/webp" required>
+                    </p>
+                    <button type="submit" class="profile_save_button">Сохранить фото</button>
+                </form>
+            </details>
+            <details class="profile_edit_section" name="profile_settings" {% if email_form.errors %}open{% endif %}>
+                <summary>Смена почты</summary>
+                <form class="profile_edit_form" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="change_email">
+                    {{ email_form.as_p }}
+                    <button type="submit" class="profile_save_button">Сохранить почту</button>
+                </form>
+            </details>
+            <details class="profile_edit_section" name="profile_settings" {% if password_form.errors %}open{% endif %}>
+                <summary>Смена пароля</summary>
+                <form class="profile_edit_form" method="post">
+                    {% csrf_token %}
+                    {{ password_form.as_p }}
+                    <button type="submit" class="profile_save_button">Сохранить пароль</button>
+                </form>
+            </details>
+        </dialog>
     </body>
 </html>

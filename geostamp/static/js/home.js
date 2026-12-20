@@ -2,20 +2,51 @@
 
 const mapElement = document.querySelector('.map');
 
-const placePanel = document.querySelector('.place-panel');
-const placePanelClose = document.querySelector('.place-panel-close');
+const placePanel = document.querySelector('.place_panel');
+const placePanelClose = document.querySelector('.place_panel_close');
 
-const placeTitle = document.querySelector('.place-title');
-const placePhotos = document.querySelector('.place-photos');
-const placeAddress = document.querySelector('.place-address');
-const placeRating = document.querySelector('.place-rating');
-const placeDescription = document.querySelector('.place-description');
-const placeStamp = document.querySelector('.place-stamp');
-const placeReviews = document.querySelector('.place-reviews');
+const placeTitle = document.querySelector('.place_title');
+const placePhotos = document.querySelector('.place_photos');
+const placeAddress = document.querySelector('.place_address');
+const placeRating = document.querySelector('.place_rating');
+const placeDescription = document.querySelector('.place_description');
+const placeStamp = document.querySelector('.place_stamp');
+const placeReviews = document.querySelector('.place_reviews');
 
-const checkinForm = document.querySelector('.checkin-form');
+const checkinForm = document.querySelector('.checkin_form');
 
 let placeRequest = null;
+
+// Горизонтальная галерея фотографий
+const placeGallery = document.querySelector('.place_gallery');
+const photoControls = document.querySelector('.place_photo_controls');
+const photoCount = document.querySelector('.place_photo_count');
+
+function currentPhotoIndex() {
+    return Math.round(placePhotos.scrollLeft / (placePhotos.clientWidth || 1));
+}
+
+function changePhoto(step) {
+    const total = placePhotos.childElementCount;
+    if (total < 2) return;
+
+    const index = (currentPhotoIndex() + step + total) % total;
+    placePhotos.scrollTo({
+        left: index * placePhotos.clientWidth,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+}
+
+document.querySelector('.place_photo_prev').addEventListener('click', () => changePhoto(-1));
+document.querySelector('.place_photo_next').addEventListener('click', () => changePhoto(1));
+
+placePhotos.addEventListener('scroll', () => {
+    const total = placePhotos.childElementCount;
+    if (total < 2) return;
+
+    const label = `${currentPhotoIndex() + 1} / ${total}`;
+    if (photoCount.textContent !== label) photoCount.textContent = label;
+});
 
 
 // 2. ЗАПОЛНЕНИЕ КАРТОЧКИ ЗАВЕДЕНИЯ
@@ -43,13 +74,18 @@ function fillPlaceCard(place) {
         if (!photo.url) continue;
 
         const image = document.createElement('img');
-        image.className = 'place-panel-photo';
+        image.className = 'place_panel_photo';
         image.src = photo.url;
         image.alt = photo.description || place.name;
         image.loading = 'lazy';
 
         placePhotos.append(image);
     }
+
+    const total = placePhotos.childElementCount;
+    placeGallery.hidden = total === 0;
+    photoControls.hidden = total < 2;
+    photoCount.textContent = total > 1 ? `1 / ${total}` : '';
 
     // Изображение штампа
     if (place.stamp_image) {
@@ -84,17 +120,17 @@ async function openPlaceCard(placeId) {
 
     if (!placePanel) return;
 
-    // Отменяем предыдущий запрос, если пользователь
-    // быстро переключился на другое заведение
+    // Отменяется предыдущий запрос, если пользователь быстро переключился на другое заведение
     placeRequest?.abort();
 
     const controller = new AbortController();
 
     placeRequest = controller;
 
-    // Открываем карточку и включаем режим загрузки
-    placePanel.classList.add('is-open');
-    placePanel.classList.add('is-loading');
+    // Открывается карточка и включается режим загрузки
+    placeGallery.hidden = true;
+    placePanel.classList.add('is_open');
+    placePanel.classList.add('is_loading');
 
     placeTitle.textContent = 'Загрузка...';
 
@@ -114,7 +150,7 @@ async function openPlaceCard(placeId) {
 
     try {
 
-        // Получаем информацию о заведении
+        // Получение информации о заведении
         const response = await fetch(`/api/places/${placeId}/`, {
             signal: controller.signal
         });
@@ -127,13 +163,14 @@ async function openPlaceCard(placeId) {
 
         const place = await response.json();
 
-        // Заполняем карточку только если запрос актуален
+        // Заполняется карточка только если запрос актуален
         if (!controller.signal.aborted) {
 
             fillPlaceCard(place);
 
-            // После успешной загрузки показываем содержимое
-            placePanel.classList.remove('is-loading');
+            // После успешной загрузки показывается содержимое
+            placePanel.classList.remove('is_loading');
+            placePhotos.scrollLeft = 0;
         }
 
     } catch (error) {
@@ -147,8 +184,7 @@ async function openPlaceCard(placeId) {
 
             placeTitle.textContent = 'Ошибка загрузки';
 
-            // Оставляем только заголовок ошибки
-            // Остальное содержимое остаётся скрытым
+
         }
 
     } finally {
@@ -164,15 +200,15 @@ async function openPlaceCard(placeId) {
 
 function closePlaceCard() {
 
-    // Отменяем загрузку, если она ещё выполняется
+    // Отмена загрузки, если она ещё выполняется
     placeRequest?.abort();
 
     placeRequest = null;
 
-    // Убираем классы открытия и загрузки
-    placePanel?.classList.remove('is-loading');
+    // Убираются классы открытия и загрузки
+    placePanel?.classList.remove('is_loading');
 
-    placePanel?.classList.remove('is-open');
+    placePanel?.classList.remove('is_open');
 }
 
 placePanelClose?.addEventListener('click', closePlaceCard);
@@ -199,7 +235,7 @@ async function initYandexMap() {
     } = ymaps3;
 
 
-    // Создаём карту Санкт-Петербурга
+    // Создание карты
     const map = new YMap(mapElement, {
 
         location: {
@@ -217,14 +253,14 @@ async function initYandexMap() {
     });
 
 
-    // Добавляем слой карты
+    // Добавление слоя карты
     map.addChild(new YMapDefaultSchemeLayer());
     map.addChild(new YMapDefaultFeaturesLayer());
 
 
     try {
 
-        // Получаем список заведений из Django
+        // Получение списка заведений из Django
         const response = await fetch('/api/places/');
 
         if (!response.ok) {
@@ -244,7 +280,7 @@ async function initYandexMap() {
         }
 
 
-        // Создаём метки для каждого заведения
+        // Создание метки для каждого заведения
         for (const place of places) {
 
             if (place.lat == null || place.lon == null) continue;
@@ -254,7 +290,7 @@ async function initYandexMap() {
             const longitude = Number(place.lon);
 
 
-            // Проверяем координаты
+            // Проверка координаты
             if (
                 !Number.isFinite(latitude) ||
                 !Number.isFinite(longitude) ||
@@ -274,20 +310,20 @@ async function initYandexMap() {
             // Контейнер метки
             const markerElement = document.createElement('div');
 
-            markerElement.className = 'place-marker';
+            markerElement.className = 'place_marker';
 
 
             // Кнопка метки
             const markerButton = document.createElement('button');
 
-            markerButton.className = 'place-marker-button';
+            markerButton.className = 'place_marker_button';
 
             markerButton.type = 'button';
 
             markerButton.title = place.name;
 
 
-            // При нажатии открываем карточку
+            // При нажатии открывается карточка
             markerButton.addEventListener('click', () => {
 
                 openPlaceCard(place.id);
@@ -298,7 +334,7 @@ async function initYandexMap() {
             markerElement.append(markerButton);
 
 
-            // Добавляем метку на карту
+            // Добавление метки на карту
             map.addChild(new YMapMarker({
 
                 coordinates: [longitude, latitude]
@@ -326,7 +362,7 @@ if (mapElement) {
 
         console.error('Ошибка загрузки Яндекс Карт:', error);
 
-        mapElement.classList.add('map-error');
+        mapElement.classList.add('map_error');
 
         mapElement.textContent =
             'Не удалось загрузить карту. Проверьте API-ключ и подключение к интернету.';
@@ -337,9 +373,9 @@ if (mapElement) {
 
 // 6. МОДАЛЬНЫЕ ОКНА АВТОРИЗАЦИИ И РЕГИСТРАЦИИ
 
-const loginModal = document.querySelector('.login-backdrop');
+const loginModal = document.querySelector('.login_backdrop');
 
-const registerModal = document.querySelector('.register-backdrop');
+const registerModal = document.querySelector('.register_backdrop');
 
 
 if (loginModal && registerModal) {
@@ -349,24 +385,24 @@ if (loginModal && registerModal) {
         registerModal
     ];
 
-    const openLoginButton = document.querySelector('.open-login');
+    const openLoginButton = document.querySelector('.open_login');
 
-    const checkinLoginButton = document.querySelector('.checkin-login');
+    const checkinLoginButton = document.querySelector('.checkin_login');
 
     let returnFocus = null;
 
 
-    // Получаем активное модальное окно
+    // Получение активного модального окна
     function activeModal() {
 
         return modals.find(modal =>
-            modal.classList.contains('is-open')
+            modal.classList.contains('is_open')
         );
 
     }
 
 
-    // Открываем нужное окно
+
     function showModal(modal, rememberFocus = true) {
 
         if (rememberFocus && !activeModal()) {
@@ -376,46 +412,46 @@ if (loginModal && registerModal) {
         }
 
 
-        // Показываем только выбранное окно
+        // Показывается только выбранное окно
         for (const item of modals) {
 
             item.classList.toggle(
-                'is-open',
+                'is_open',
                 item === modal
             );
 
         }
 
 
-        document.body.classList.add('modal-open');
+        document.body.classList.add('modal_open');
 
 
-        // Переводим фокус на первое поле
+        // Перевод фокуса на первое поле
         const firstInput = modal.querySelector(
             'input:not([type="hidden"]):not([type="checkbox"])'
         );
 
         (
             firstInput ||
-            modal.querySelector('.modal-close')
+            modal.querySelector('.modal_close')
         )?.focus();
 
     }
 
 
-    // Закрываем модальные окна
+    // Закрытие модального окна
     function closeModal() {
 
         for (const modal of modals) {
 
-            modal.classList.remove('is-open');
+            modal.classList.remove('is_open');
 
         }
 
-        document.body.classList.remove('modal-open');
+        document.body.classList.remove('modal_open');
 
 
-        // Возвращаем фокус на предыдущий элемент
+        // Возвращение фокус на предыдущий элемент
         if (
             returnFocus &&
             returnFocus.isConnected &&
@@ -450,7 +486,7 @@ if (loginModal && registerModal) {
 
 
     // Переключение с авторизации на регистрацию
-    document.querySelector('.switch-register')?.addEventListener(
+    document.querySelector('.switch_register')?.addEventListener(
         'click',
         () => {
 
@@ -461,7 +497,7 @@ if (loginModal && registerModal) {
 
 
     // Переключение с регистрации на авторизацию
-    document.querySelector('.switch-login')?.addEventListener(
+    document.querySelector('.switch_login')?.addEventListener(
         'click',
         () => {
 
@@ -474,7 +510,7 @@ if (loginModal && registerModal) {
     // Обработчики закрытия окон
     for (const modal of modals) {
 
-        modal.querySelector('.modal-close')?.addEventListener(
+        modal.querySelector('.modal_close')?.addEventListener(
             'click',
             closeModal
         );
@@ -530,9 +566,9 @@ if (loginModal && registerModal) {
     });
 
     // Автоматическое открытие после ошибок форм
-    if (registerModal.classList.contains('open-on-load')) {
+    if (registerModal.classList.contains('open_on_load')) {
         showModal(registerModal);
-    } else if (loginModal.classList.contains('open-on-load')) {
+    } else if (loginModal.classList.contains('open_on_load')) {
         showModal(loginModal);
     }
 
@@ -541,46 +577,45 @@ if (loginModal && registerModal) {
 // 7. РЕЙТИНГ ПОЛЬЗОВАТЕЛЕЙ
 
 const leaderboardOpenButton = document.querySelector(
-    '.leaderboard-open-button'
+    '.leaderboard_open_button'
 );
 const leaderboardPanel = document.querySelector(
-    '.leaderboard-panel'
+    '.leaderboard_panel'
 );
 const leaderboardCloseButton = document.querySelector(
-    '.leaderboard-panel-close'
+    '.leaderboard_panel_close'
 );
 
 // Открытие рейтинга
 leaderboardOpenButton?.addEventListener('click', () => {
-    leaderboardPanel?.classList.add('is-open');
-    leaderboardOpenButton?.classList.add('is-hidden');
+    leaderboardPanel?.classList.add('is_open');
+    leaderboardOpenButton?.classList.add('is_hidden');
 });
 
 leaderboardCloseButton?.addEventListener('click', () => {
-    leaderboardPanel?.classList.remove('is-open');
-    leaderboardOpenButton?.classList.remove('is-hidden');
+    leaderboardPanel?.classList.remove('is_open');
+    leaderboardOpenButton?.classList.remove('is_hidden');
 });
 
 // Закрытие рейтинга
 leaderboardCloseButton?.addEventListener('click', () => {
-    leaderboardPanel?.classList.remove('is-open');
+    leaderboardPanel?.classList.remove('is_open');
 });
 
 // Закрытие рейтинга клавишей Escape
 document.addEventListener('keydown', event => {
     if (
         event.key === 'Escape' &&
-        leaderboardPanel?.classList.contains('is-open')
+        leaderboardPanel?.classList.contains('is_open')
     ) {
-        leaderboardPanel.classList.remove('is-open');
-        leaderboardOpenButton?.classList.remove('is-hidden');
+        leaderboardPanel.classList.remove('is_open');
+        leaderboardOpenButton?.classList.remove('is_hidden');
     }
 });
 
 // 8. ВОЗВРАТ К ВЫБРАННОМУ ЗАВЕДЕНИЮ
 
-// После отправки или редактирования отзыва Django
-// возвращает пользователя на главную с параметром ?place=ID
+// После отправки или редактирования отзыва Django возвращает пользователя на главную с параметром ?place=ID
 const requestedPlace = new URLSearchParams(
     window.location.search
 ).get('place');
@@ -591,3 +626,4 @@ if (
 ) {
     openPlaceCard(requestedPlace);
 }
+
