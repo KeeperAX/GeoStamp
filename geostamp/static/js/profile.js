@@ -12,16 +12,10 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
     const profileButton = document.querySelector(".profile_button");
-    const loginButton = document.querySelector(".login_button");
 
     // Возвращение на главную страницу с картой.
     profileButton?.addEventListener("click", () => {
         window.location.href = "/";
-    });
-
-    // Выход из аккаунта.
-    loginButton?.addEventListener("click", () => {
-        window.location.href = "/logout/";
     });
 
 

@@ -17,7 +17,10 @@
             </div>
             <div class="header_buttons">
                 <button class="profile_button" type="button">К карте</button>
-                <button class="login_button" type="button">Выйти</button>
+                <form method="post" action="{% url 'logout_view' %}">
+                    {% csrf_token %}
+                    <button class="login_button" type="submit">Выйти</button>
+                </form>
             </div>
         </header>
         <main class="profile_main">
