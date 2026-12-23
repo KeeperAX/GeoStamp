@@ -30,7 +30,6 @@
 | Интерфейс | HTML, CSS, JavaScript, шаблоны Django |
 | База данных | PostgreSQL, NeonDB |
 | Интерактивная карта | Яндекс карты |
-| Хранение изображений | Pillow |
 | Контроль версий | Git, GitHub |
 
 ## Локальный запуск
@@ -67,7 +66,7 @@ python manage.py runserver
 
 - **Репозиторий:** [GitHub — GeoStamp](https://github.com/KeeperAX/GeoStamp)
 - **Документация:** [Папка `docs`](docs/)
-- **Трекер задач:** *ссылка будет добавлена позже*.
+- **Трекер задач:** [Ссылка](https://app.weeek.net/ws/1265566).
 - **Паспорт проекта:** [Папка `docs`](docs/Паспорт_GeoStamp.docx)
 - **Смета проекта:** [Папка `docs`](docs/Смета_GeoStamp.xlsm)
 
